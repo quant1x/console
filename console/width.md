@@ -31,4 +31,4 @@
 - `strip_ansi_codes` 与 `WithoutAnsi` 只保留非 ANSI 部分；
 - 支持 CSI、OSC、DCS 与 C1 `0x9B`。
 
-C++ / Go / Zig 仍在 Phase 1b 迁移中，当前实现尚未完全对齐本契约。
+Go 已对齐；C++ / Zig 仍在 Phase 1b 迁移中。
