@@ -36,7 +36,7 @@ std::optional<Key> read_key(std::istream &reader) {
     if (ch == '\x03') {
         return Key{KeyKind::CtrlC, 0};
     }
-    if (ch >= 0x20 && ch != '\x7f') {
+    if (ch >= 0x20) {
         return Key{KeyKind::Char, ch};
     }
     return Key{KeyKind::Unknown, 0};
