@@ -381,6 +381,69 @@ fn bg_param(style: &Spec, mode: ColorMode) -> Option<String> {
     None
 }
 
+/// 终端颜色。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Color {
+    Black,
+    Red,
+    Green,
+    Yellow,
+    Blue,
+    Magenta,
+    Cyan,
+    White,
+    Color256(u8),
+    TrueColor(u8, u8, u8),
+}
+
+impl Color {
+    fn spec(self, background: bool) -> String {
+        let prefix = if background { "on_" } else { "" };
+        match self {
+            Self::Black => format!("{prefix}black"),
+            Self::Red => format!("{prefix}red"),
+            Self::Green => format!("{prefix}green"),
+            Self::Yellow => format!("{prefix}yellow"),
+            Self::Blue => format!("{prefix}blue"),
+            Self::Magenta => format!("{prefix}magenta"),
+            Self::Cyan => format!("{prefix}cyan"),
+            Self::White => format!("{prefix}white"),
+            Self::Color256(index) => format!("{prefix}{index}"),
+            Self::TrueColor(red, green, blue) => format!("{prefix}#{red:02x}{green:02x}{blue:02x}"),
+        }
+    }
+}
+
+/// 终端样式属性。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Attribute {
+    Bold,
+    Dim,
+    Italic,
+    Underlined,
+    Blink,
+    BlinkFast,
+    Reverse,
+    Hidden,
+    Strikethrough,
+}
+
+impl Attribute {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Bold => "bold",
+            Self::Dim => "dim",
+            Self::Italic => "italic",
+            Self::Underlined => "underlined",
+            Self::Blink => "blink",
+            Self::BlinkFast => "blink_fast",
+            Self::Reverse => "reverse",
+            Self::Hidden => "hidden",
+            Self::Strikethrough => "strikethrough",
+        }
+    }
+}
+
 /// 样式说明符。
 ///
 /// 说明符由点分隔，支持前景色名、`bright`、`on_<颜色>`、`on_bright`、属性名、
@@ -397,6 +460,144 @@ impl Style {
             spec: spec.to_string(),
             parsed: parse_dotted_style(spec),
         }
+    }
+
+    /// 解析点分说明符，与 `new` 同义（对齐 console-rs 的命名）。
+    pub fn from_dotted_str(spec: &str) -> Self {
+        Self::new(spec)
+    }
+
+    /// 空样式，供链式构建。
+    pub fn builder() -> Self {
+        Self::new("")
+    }
+
+    fn part(mut self, part: &str) -> Self {
+        if !self.spec.is_empty() {
+            self.spec.push('.');
+        }
+        self.spec.push_str(part);
+        self.parsed = parse_dotted_style(&self.spec);
+        self
+    }
+
+    /// 设置前景色。
+    pub fn fg(self, color: Color) -> Self {
+        self.part(&color.spec(false))
+    }
+
+    /// 设置背景色。
+    pub fn bg(self, color: Color) -> Self {
+        self.part(&color.spec(true))
+    }
+
+    /// 前景 8 色。
+    pub fn black(self) -> Self {
+        self.fg(Color::Black)
+    }
+    pub fn red(self) -> Self {
+        self.fg(Color::Red)
+    }
+    pub fn green(self) -> Self {
+        self.fg(Color::Green)
+    }
+    pub fn yellow(self) -> Self {
+        self.fg(Color::Yellow)
+    }
+    pub fn blue(self) -> Self {
+        self.fg(Color::Blue)
+    }
+    pub fn magenta(self) -> Self {
+        self.fg(Color::Magenta)
+    }
+    pub fn cyan(self) -> Self {
+        self.fg(Color::Cyan)
+    }
+    pub fn white(self) -> Self {
+        self.fg(Color::White)
+    }
+
+    /// 前景 256 色 / 真彩色。
+    pub fn color256(self, index: u8) -> Self {
+        self.fg(Color::Color256(index))
+    }
+    pub fn true_color(self, red: u8, green: u8, blue: u8) -> Self {
+        self.fg(Color::TrueColor(red, green, blue))
+    }
+
+    /// 背景 8 色。
+    pub fn on_black(self) -> Self {
+        self.bg(Color::Black)
+    }
+    pub fn on_red(self) -> Self {
+        self.bg(Color::Red)
+    }
+    pub fn on_green(self) -> Self {
+        self.bg(Color::Green)
+    }
+    pub fn on_yellow(self) -> Self {
+        self.bg(Color::Yellow)
+    }
+    pub fn on_blue(self) -> Self {
+        self.bg(Color::Blue)
+    }
+    pub fn on_magenta(self) -> Self {
+        self.bg(Color::Magenta)
+    }
+    pub fn on_cyan(self) -> Self {
+        self.bg(Color::Cyan)
+    }
+    pub fn on_white(self) -> Self {
+        self.bg(Color::White)
+    }
+
+    /// 背景 256 色 / 真彩色。
+    pub fn on_color256(self, index: u8) -> Self {
+        self.bg(Color::Color256(index))
+    }
+    pub fn on_true_color(self, red: u8, green: u8, blue: u8) -> Self {
+        self.bg(Color::TrueColor(red, green, blue))
+    }
+
+    /// 亮色开关，与前景/背景色名连用。
+    pub fn bright(self) -> Self {
+        self.part("bright")
+    }
+    pub fn on_bright(self) -> Self {
+        self.part("on_bright")
+    }
+
+    /// 追加一个文本属性。
+    pub fn attr(self, attribute: Attribute) -> Self {
+        self.part(attribute.name())
+    }
+
+    pub fn bold(self) -> Self {
+        self.attr(Attribute::Bold)
+    }
+    pub fn dim(self) -> Self {
+        self.attr(Attribute::Dim)
+    }
+    pub fn italic(self) -> Self {
+        self.attr(Attribute::Italic)
+    }
+    pub fn underlined(self) -> Self {
+        self.attr(Attribute::Underlined)
+    }
+    pub fn blink(self) -> Self {
+        self.attr(Attribute::Blink)
+    }
+    pub fn blink_fast(self) -> Self {
+        self.attr(Attribute::BlinkFast)
+    }
+    pub fn reverse(self) -> Self {
+        self.attr(Attribute::Reverse)
+    }
+    pub fn hidden(self) -> Self {
+        self.attr(Attribute::Hidden)
+    }
+    pub fn strikethrough(self) -> Self {
+        self.attr(Attribute::Strikethrough)
     }
 
     /// 原始说明符。
@@ -794,6 +995,113 @@ mod tests {
                 format!("\x1b[{code}mx\x1b[0m")
             );
         }
+    }
+
+    #[test]
+    fn builder_matches_dotted_specs() {
+        assert_eq!(
+            Style::from_dotted_str("red").render("x", ColorMode::TrueColor),
+            Style::new("red").render("x", ColorMode::TrueColor)
+        );
+
+        let foreground = Style::builder()
+            .black()
+            .red()
+            .green()
+            .yellow()
+            .blue()
+            .magenta()
+            .cyan()
+            .white();
+        assert_eq!(
+            foreground.render("x", ColorMode::TrueColor),
+            "\x1b[37mx\x1b[0m"
+        );
+
+        let background = Style::builder()
+            .on_black()
+            .on_red()
+            .on_green()
+            .on_yellow()
+            .on_blue()
+            .on_magenta()
+            .on_cyan()
+            .on_white();
+        assert_eq!(
+            background.render("x", ColorMode::TrueColor),
+            "\x1b[47mx\x1b[0m"
+        );
+
+        assert_eq!(
+            Style::builder()
+                .color256(42)
+                .render("x", ColorMode::TrueColor),
+            Style::new("42").render("x", ColorMode::TrueColor)
+        );
+        assert_eq!(
+            Style::builder()
+                .true_color(255, 0, 0)
+                .render("x", ColorMode::TrueColor),
+            Style::new("#ff0000").render("x", ColorMode::TrueColor)
+        );
+        assert_eq!(
+            Style::builder()
+                .on_color256(17)
+                .render("x", ColorMode::TrueColor),
+            Style::new("on_17").render("x", ColorMode::TrueColor)
+        );
+        assert_eq!(
+            Style::builder()
+                .on_true_color(17, 34, 51)
+                .render("x", ColorMode::TrueColor),
+            Style::new("on_#112233").render("x", ColorMode::TrueColor)
+        );
+        assert_eq!(
+            Style::builder()
+                .fg(Color::Red)
+                .bg(Color::Blue)
+                .render("x", ColorMode::TrueColor),
+            "\x1b[31m\x1b[44mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::builder()
+                .attr(Attribute::Bold)
+                .render("x", ColorMode::TrueColor),
+            "\x1b[1mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::builder()
+                .bright()
+                .red()
+                .render("x", ColorMode::TrueColor),
+            Style::new("bright.red").render("x", ColorMode::TrueColor)
+        );
+        assert_eq!(
+            Style::builder()
+                .on_bright()
+                .on_green()
+                .render("x", ColorMode::TrueColor),
+            Style::new("on_bright.on_green").render("x", ColorMode::TrueColor)
+        );
+
+        let attributes = Style::builder()
+            .bold()
+            .dim()
+            .italic()
+            .underlined()
+            .blink()
+            .blink_fast()
+            .reverse()
+            .hidden()
+            .strikethrough();
+        assert_eq!(
+            attributes.spec(),
+            "bold.dim.italic.underlined.blink.blink_fast.reverse.hidden.strikethrough"
+        );
+        assert_eq!(
+            attributes.render("x", ColorMode::TrueColor),
+            "\x1b[1m\x1b[2m\x1b[3m\x1b[4m\x1b[5m\x1b[6m\x1b[7m\x1b[8m\x1b[9mx\x1b[0m"
+        );
     }
 
     #[test]

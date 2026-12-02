@@ -10,8 +10,8 @@ pub mod color;
 pub mod width;
 
 pub use color::{
-    ColorChoice, ColorMode, Style, apply_ansi_style, color_supported, detect_color_mode,
-    detect_color_mode_with,
+    Attribute, Color, ColorChoice, ColorMode, Style, apply_ansi_style, color_supported,
+    detect_color_mode, detect_color_mode_with,
 };
 pub use width::{
     Align, DEFAULT_WIDTH, Width, ansi_segments, ansi_slice, char_width, measure_text_width,
