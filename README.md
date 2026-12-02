@@ -55,7 +55,6 @@ println!("{}", cyan.apply_to("quite"));
 
 - `tests/parity_cases_console_rs.tsv`：console-rs 0.16.6 生成的基准语料，
   Python / Rust 使用；生成器为 `examples/gen_parity.rs`。
-- `tests/parity_cases.tsv`：旧实现的语料，C++ / Go / Zig 在 Phase 1b 前继续使用。
 
 ## 目录
 
@@ -69,7 +68,6 @@ console/
   ansi.* / color.* / width.* / emoji.*   五语言实现（Rust 为 console-rs 薄封装）
 tests/
   parity_cases_console_rs.tsv
-  parity_cases.tsv
 scripts/
   zig_coverage.sh       Zig 行覆盖（Linux/macOS）
 examples/gen_parity.rs  console-rs 基准语料生成器
