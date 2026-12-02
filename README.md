@@ -15,7 +15,7 @@ Quant1X 的终端基础能力库：**console-rs/console 0.16.6 的 Python / C++ 
 | Go | 已对齐：`style` / `width` / `ansi` / `emoji`，语句覆盖 100% |
 | C++ | 已对齐 console-rs 契约，行/分支/函数 100% |
 | Zig | 已对齐 console-rs 契约，行覆盖 100% |
-| Term（Phase 2） | Python / Go / C++ 已实现，Zig 待补 |
+| Term（Phase 2） | Python / Go / C++ / Zig 已实现 |
 
 Phase 1a 的工具层覆盖：`Style` / `Color` / `Attribute` / `StyledObject`、颜色开关
 （`CLICOLOR` / `CLICOLOR_FORCE` / `NO_COLOR`）、`measure_text_width`、

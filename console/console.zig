@@ -9,12 +9,14 @@ pub const ansi = @import("ansi.zig");
 pub const emoji = @import("emoji.zig");
 pub const style = @import("style.zig");
 pub const width = @import("width.zig");
+pub const term = @import("term.zig");
 
 test {
     _ = ansi;
     _ = emoji;
     _ = style;
     _ = width;
+    _ = term;
     _ = @import("parity_test.zig");
     _ = @import("api_test.zig");
 }

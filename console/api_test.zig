@@ -8,6 +8,7 @@ const ansi = @import("ansi.zig");
 const console_style = @import("style.zig");
 const emoji = @import("emoji.zig");
 const width = @import("width.zig");
+const termmod = @import("term.zig");
 
 const E: u8 = 0x1b;
 
@@ -230,4 +231,77 @@ test "allocation failures unwind" {
     try std.testing.checkAllAllocationFailures(std.testing.allocator, renderOom, .{});
     try std.testing.checkAllAllocationFailures(std.testing.allocator, padOom, .{});
     try std.testing.checkAllAllocationFailures(std.testing.allocator, truncateOom, .{});
+}
+
+test "term write and controls" {
+    const allocator = std.testing.allocator;
+    termmod.setTerminalForTest(true);
+    var allocating = std.Io.Writer.Allocating.init(allocator);
+    defer allocating.deinit();
+    var term = termmod.Term.init(allocator, &allocating.writer, false, .stdout, 3);
+    defer term.deinit();
+    try term.writeStr("a");
+    try term.writeLine("b");
+    try term.moveCursorTo(1, 2);
+    try term.moveCursorUp(2);
+    try term.moveCursorDown(3);
+    try term.moveCursorLeft(4);
+    try term.moveCursorRight(5);
+    try term.moveCursorUp(0);
+    try term.clearLine();
+    try term.clearLastLines(2);
+    try term.clearLastLines(0);
+    try term.clearScreen();
+    try term.clearToEndOfScreen();
+    try term.clearChars(3);
+    try term.clearChars(0);
+    try term.setTitle("t");
+    try term.showCursor();
+    try term.hideCursor();
+    try std.testing.expect(allocating.written().len > 0);
+
+    termmod.setTerminalSizeForTest(.{ 24, 80 });
+    try std.testing.expectEqual([2]usize{ 24, 80 }, term.sizeChecked().?);
+    try std.testing.expectEqual([2]usize{ 24, 80 }, term.size());
+    termmod.setTerminalSizeForTest(null);
+    try std.testing.expect(term.sizeChecked() == null);
+    try std.testing.expectEqual([2]usize{ 24, 80 }, term.size());
+
+    const features = term.features();
+    try std.testing.expect(features.isAttended());
+    try std.testing.expect(!features.isMsysTTY());
+    _ = features.colorsSupported();
+    _ = features.trueColorsSupported();
+    _ = features.wantsEmoji();
+    _ = features.family();
+    _ = termmod.isDumb();
+    try std.testing.expect(termmod.userAttended());
+    try std.testing.expect(termmod.userAttendedStderr());
+    try std.testing.expect(term.isTerm());
+    try std.testing.expectEqual(termmod.TermTarget.stdout, term.getTarget());
+    _ = term.getStyle();
+}
+
+test "term buffered and non tty" {
+    const allocator = std.testing.allocator;
+    termmod.setTerminalForTest(false);
+    var allocating = std.Io.Writer.Allocating.init(allocator);
+    defer allocating.deinit();
+    var term = termmod.Term.init(allocator, &allocating.writer, true, .stderr, 3);
+    defer term.deinit();
+    try term.writeStr("a");
+    try term.writeLine("b");
+    try std.testing.expectEqual(@as(usize, 0), allocating.written().len);
+    try term.flush();
+    try std.testing.expect(allocating.written().len > 0);
+    try term.flush();
+    try term.setTitle("t");
+    const features = term.features();
+    try std.testing.expect(!features.isAttended());
+    try std.testing.expect(!features.colorsSupported());
+    try std.testing.expect(!features.trueColorsSupported());
+    try std.testing.expect(!features.wantsEmoji());
+    try std.testing.expectEqual(termmod.TermFamily.file, features.family());
+    termmod.setTerminalForTest(null);
+    _ = termmod.userAttended();
 }

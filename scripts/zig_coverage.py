@@ -25,6 +25,7 @@ FILES = [
     os.path.join(ROOT, "console", "ansi.zig"),
     os.path.join(ROOT, "console", "emoji.zig"),
     os.path.join(ROOT, "console", "style.zig"),
+    os.path.join(ROOT, "console", "term.zig"),
     os.path.join(ROOT, "console", "width.zig"),
 ]
 BINARY = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(ROOT, "build", "zig-cov", "tests")
