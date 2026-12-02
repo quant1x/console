@@ -1,0 +1,19 @@
+[package]
+name = "quant1x-console"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "Quant1X 终端基础能力：终端颜色与字符宽度"
+license = "MIT"
+repository = "https://codeberg.org/quant1x/console"
+keywords = ["terminal", "ansi", "color", "unicode-width", "cjk"]
+categories = ["command-line-interface"]
+
+# Python 包与 Rust crate 共用 console/ 目录：Python 是语义锚点，Rust 按 spec 对齐。
+[lib]
+name = "console"
+path = "console/lib.rs"
+
+[dependencies]
+# 宽度表与 Unicode 属性以 unicode-width 为准；Ambiguous 字符由 width_cjk 切换。
+unicode-width = "0.2"

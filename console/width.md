@@ -58,3 +58,18 @@
 `mpb/style.py` 的宽度实现是本模块的移植源，公共名保持一致（`Width`、`DEFAULT_WIDTH`、
 `char_width`、`str_width`、`ansi_segments`、`measure_text_width`、`ansi_slice`、
 `pad_and_truncate`）。`truncate` 为本模块新增，供表格与 CLI 复用。
+
+## Rust 对应
+
+| Python | Rust |
+| --- | --- |
+| `Width` / `DEFAULT_WIDTH` | `Width` / `DEFAULT_WIDTH` |
+| `set_default_cjk(bool)` | `set_default_cjk(bool)`（进程级 `AtomicBool`） |
+| `char_width(ch, cjk)` | `char_width(char, bool)` |
+| `str_width(s, cjk)` | `str_width(&str, bool)` |
+| `measure_text_width` / `ansi_segments` / `ansi_slice` | 同名；分段返回 `Vec<(&str, bool)>`，切片返回 `String` |
+| `pad_and_truncate(s, w, "<", b)` | `pad_and_truncate(s, w, Align::Left, b)` |
+| `truncate(s, w, ellipsis="…")` | `truncate(s, w)` / `truncate_with(s, w, ellipsis)` |
+
+Rust 的宽度表来自 `unicode-width 0.2`，Python 用 `unicodedata` 加规则。ASCII、CJK、
+emoji 与组合字符一致；极少数连字或未分配码点可能不同。
