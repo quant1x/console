@@ -241,28 +241,42 @@ func (t *Term) ClearChars(n int) error {
 	return t.WriteString(fmt.Sprintf("\x1b[%dD\x1b[0K", n))
 }
 
-// ReadChar 读取一个字符。
+// ReadChar 读取一个字符；非终端返回错误，回车返回 '\n'。
 func (t *Term) ReadChar() (rune, error) {
+	if !t.isTTY {
+		return 0, errors.New("console: 不是终端")
+	}
 	if t.input == nil {
 		return 0, io.EOF
 	}
-	return ReadChar(t.input)
+	for {
+		key, err := t.ReadKey()
+		if err != nil {
+			return 0, err
+		}
+		switch key.Kind {
+		case KeyChar:
+			return key.Char, nil
+		case KeyEnter:
+			return '\n', nil
+		}
+	}
 }
 
-// ReadKey 读取一个按键。
+// ReadKey 读取一个按键；非终端返回 KeyUnknown。
 func (t *Term) ReadKey() (Key, error) {
+	if !t.isTTY {
+		return Key{Kind: KeyUnknown}, nil
+	}
 	if t.input == nil {
 		return Key{}, io.EOF
 	}
 	return ReadKey(t.input)
 }
 
-// ReadLine 读取一行。
+// ReadLine 读取一行；非终端返回空串。
 func (t *Term) ReadLine() (string, error) {
-	if t.input == nil {
-		return "", io.EOF
-	}
-	return ReadLine(t.input)
+	return t.ReadLineInitialText("")
 }
 
 // ReadLineInitialText 带初始文本读取一行，返回初始文本之后新输入的文本。

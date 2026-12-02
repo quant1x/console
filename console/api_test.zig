@@ -393,6 +393,7 @@ test "key basics" {
 
 test "term input" {
     const allocator = std.testing.allocator;
+    termmod.setTerminalForTest(true);
     var input = std.Io.Reader.fixed("a" ++ [_]u8{10} ++ "line" ++ [_]u8{10});
     var output = std.Io.Writer.Allocating.init(allocator);
     defer output.deinit();
@@ -403,6 +404,15 @@ test "term input" {
     const line = try term.readLine(allocator);
     defer allocator.free(line);
     try std.testing.expectEqualStrings("line", line);
+
+    var skip_keys = [_]u8{ 27, '[', 'A', 13 };
+    var skip_input = std.Io.Reader.fixed(&skip_keys);
+    var skip_output = std.Io.Writer.Allocating.init(allocator);
+    defer skip_output.deinit();
+    var skip_term = termmod.Term.init(allocator, &skip_output.writer, false, .read_write_pair, 3, &skip_input);
+    defer skip_term.deinit();
+    try std.testing.expectEqual(@as(u21, '\n'), try skip_term.readChar());
+
     var empty = std.Io.Writer.Allocating.init(allocator);
     defer empty.deinit();
     var bare = termmod.Term.init(allocator, &empty.writer, false, .stdout, 3, null);
@@ -410,6 +420,19 @@ test "term input" {
     try std.testing.expectError(error.NoReader, bare.readChar());
     try std.testing.expectError(error.NoReader, bare.readKey());
     try std.testing.expectError(error.NoReader, bare.readLine(allocator));
+
+    termmod.setTerminalForTest(false);
+    var plain_input = std.Io.Reader.fixed("a");
+    var plain_output = std.Io.Writer.Allocating.init(allocator);
+    defer plain_output.deinit();
+    var plain = termmod.Term.init(allocator, &plain_output.writer, false, .read_write_pair, 3, &plain_input);
+    defer plain.deinit();
+    try std.testing.expectError(error.NotATerminal, plain.readChar());
+    try std.testing.expectEqual(keymod.KeyKind.unknown, (try plain.readKey()).kind);
+    const empty_line = try plain.readLine(allocator);
+    defer allocator.free(empty_line);
+    try std.testing.expectEqualStrings("", empty_line);
+    termmod.setTerminalForTest(null);
 }
 
 fn readLineOom(allocator: std.mem.Allocator) !void {

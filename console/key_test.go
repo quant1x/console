@@ -85,27 +85,49 @@ type errReader struct{}
 func (errReader) Read([]byte) (int, error) { return 0, errors.New("read") }
 
 func TestTermInput(t *testing.T) {
-	term := NewTermWithReader(strings.NewReader("a\nb\n"), &fakeWriter{}, nil)
-	value, err := term.ReadChar()
-	if err != nil || value != 'a' {
+	writer := &fakeWriter{}
+	term := newTerm(writer, strings.NewReader("a\nb\n"), false, targetReadWritePair, nil, true)
+	if value, err := term.ReadChar(); err != nil || value != 'a' {
 		t.Fatal(value, err)
 	}
-	key, err := term.ReadKey()
-	if err != nil || key.Kind != KeyEnter {
+	if key, err := term.ReadKey(); err != nil || key.Kind != KeyEnter {
 		t.Fatal(key, err)
 	}
-	line, err := term.ReadLine()
-	if err != nil || line != "b" {
+	if line, err := term.ReadLine(); err != nil || line != "b" {
 		t.Fatal(line, err)
 	}
+
 	plain := NewTerm(&fakeWriter{})
 	if _, err := plain.ReadChar(); err == nil {
-		t.Fatal("无 reader")
+		t.Fatal("非终端 ReadChar 应报错")
 	}
-	if _, err := plain.ReadKey(); err == nil {
-		t.Fatal("无 reader")
+	if key, err := plain.ReadKey(); err != nil || key.Kind != KeyUnknown {
+		t.Fatal("非终端 ReadKey 应返回 KeyUnknown", key, err)
 	}
-	if _, err := plain.ReadLine(); err == nil {
-		t.Fatal("无 reader")
+	if line, err := plain.ReadLine(); err != nil || line != "" {
+		t.Fatal("非终端 ReadLine 应返回空串", line, err)
+	}
+
+	bare := newTerm(&fakeWriter{}, nil, false, targetReadWritePair, nil, true)
+	if _, err := bare.ReadChar(); err == nil {
+		t.Fatal("tty 无 reader")
+	}
+	if _, err := bare.ReadKey(); err == nil {
+		t.Fatal("tty 无 reader")
+	}
+	if _, err := bare.ReadLine(); err == nil {
+		t.Fatal("tty 无 reader")
+	}
+
+	broken := newTerm(&fakeWriter{}, errReader{}, false, targetReadWritePair, nil, true)
+	if _, err := broken.ReadChar(); err == nil {
+		t.Fatal("ReadChar 应返回读取错误")
+	}
+}
+
+func TestTermReadCharSkipsOtherKeys(t *testing.T) {
+	term := newTerm(&fakeWriter{}, strings.NewReader("\x1b[A\r"), false, targetReadWritePair, nil, true)
+	if value, err := term.ReadChar(); err != nil || value != '\n' {
+		t.Fatal(value, err)
 	}
 }

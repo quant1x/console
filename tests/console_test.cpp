@@ -765,6 +765,7 @@ namespace {
             std::istringstream done("");
             CHECK(read_line(done).empty());
         }
+        detail::set_terminal_for_test(true);
         {
             std::istringstream input("a" + std::string(1, char(10)) + "line" + std::string(1, char(10)));
             std::ostringstream output;
@@ -772,10 +773,25 @@ namespace {
             CHECK(term.read_char() == 'a');
             CHECK(term.read_key()->kind == KeyKind::Enter);
             CHECK(term.read_line() == "line");
-            Term no_reader(output);
+            Term no_reader(output, false, TermTarget::Stdout, 1);
             CHECK(no_reader.read_char() == 0);
             CHECK(!no_reader.read_key().has_value());
             CHECK(no_reader.read_line().empty());
+        }
+        {
+            std::istringstream input("\x1b[A" + std::string(1, char(13)));
+            std::ostringstream output;
+            Term               term = Term::read_write_pair(input, output);
+            CHECK(term.read_char() == U'\n');
+        }
+        detail::set_terminal_for_test(std::nullopt);
+        {
+            std::istringstream input("a");
+            std::ostringstream output;
+            Term               term = Term::read_write_pair(input, output);
+            CHECK(term.read_char() == 0);
+            CHECK(term.read_key()->kind == KeyKind::Unknown);
+            CHECK(term.read_line().empty());
         }
     }
 

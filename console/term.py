@@ -234,22 +234,27 @@ class Term:
             self.write_str(f"\x1b[{n}D\x1b[0K")
 
     def read_char(self) -> str:
-        """读取一个字符。"""
-        if self._reader is None:
-            raise OSError("终端未提供输入流")
-        return key_mod.read_char(self._reader)
+        """读取一个字符；非终端抛 `OSError`，回车返回 `\\n`，与 console-rs 一致。"""
+        if not self._is_term:
+            raise OSError("不是终端")
+        while True:
+            key = self.read_key()
+            if key.kind is key_mod.KeyKind.CHAR:
+                return key.char or ""
+            if key.kind is key_mod.KeyKind.ENTER:
+                return "\n"
 
     def read_key(self) -> "key_mod.Key":
-        """读取一个按键。"""
+        """读取一个按键；非终端返回 `UNKNOWN`，与 console-rs 一致。"""
+        if not self._is_term:
+            return key_mod.Key(key_mod.KeyKind.UNKNOWN)
         if self._reader is None:
             raise OSError("终端未提供输入流")
         return key_mod.read_key(self._reader)
 
     def read_line(self) -> str:
-        """读取一行。"""
-        if self._reader is None:
-            raise OSError("终端未提供输入流")
-        return key_mod.read_line(self._reader)
+        """读取一行；非终端返回空串，与 console-rs 一致。"""
+        return self.read_line_initial_text("")
 
     def read_line_initial_text(self, initial: str) -> str:
         """带初始文本读取一行，返回初始文本之后新输入的文本。

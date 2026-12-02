@@ -21,6 +21,9 @@ Quant1X 的终端基础能力库：**console-rs/console 0.16.6 的 Python / C++ 
 `read_secure_line` 四语言均已提供：Python 走 `getpass`，Go 走 `x/term`，C++ / Zig 关闭
 stdin 回显后读取；非终端一律返回空串。
 
+非终端（后台服务 / 守护进程）下的读操作与 console-rs 一致：`read_char` 报错、
+`read_key` 返回 UNKNOWN、`read_line` 返回空串，不会阻塞。
+
 Phase 1a 的工具层覆盖：`Style` / `Color` / `Attribute` / `StyledObject`、颜色开关
 （`CLICOLOR` / `CLICOLOR_FORCE` / `NO_COLOR`）、`measure_text_width`、
 `truncate_str`、`pad_str*`、`strip_ansi_codes`、`AnsiCodeIterator`、`Emoji`。

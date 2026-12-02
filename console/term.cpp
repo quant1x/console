@@ -330,13 +330,27 @@ namespace console {
     }
 
     char32_t Term::read_char() {
-        if (reader_ == nullptr) {
+        if (!is_tty_) {
             return 0;
         }
-        return console::read_char(*reader_);
+        for (;;) {
+            const std::optional<Key> key = read_key();
+            if (!key.has_value()) {
+                return 0;
+            }
+            if (key->kind == KeyKind::Char) {
+                return key->ch;
+            }
+            if (key->kind == KeyKind::Enter) {
+                return U'\n';
+            }
+        }
     }
 
     std::optional<Key> Term::read_key() {
+        if (!is_tty_) {
+            return Key{KeyKind::Unknown, 0};
+        }
         if (reader_ == nullptr) {
             return std::nullopt;
         }
@@ -344,10 +358,7 @@ namespace console {
     }
 
     std::string Term::read_line() {
-        if (reader_ == nullptr) {
-            return {};
-        }
-        return console::read_line(*reader_);
+        return read_line_initial_text("");
     }
 
     std::string Term::read_line_initial_text(std::string_view initial) {

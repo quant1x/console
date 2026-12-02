@@ -15,7 +15,7 @@ from console import Key, KeyKind, Term
 class KeyTest(unittest.TestCase):
     def test_read_char(self) -> None:
         self.assertEqual(key_mod.read_char(io.StringIO("a")), "a")
-        with self.assertRaises(OSError):
+        with self.assertRaises(EOFError):
             key_mod.read_char(io.StringIO(""))
 
     def test_read_key(self) -> None:
@@ -71,27 +71,40 @@ class KeyTest(unittest.TestCase):
             self.assertEqual(key_mod.read_secure_line("> "), "secret")
 
 
+class TtyStream(io.StringIO):
+    """isatty 为真的输出流，用于构造终端态 Term。"""
+
+    def isatty(self) -> bool:
+        return True
+
+
 class TermInputTest(unittest.TestCase):
     def test_reader_methods(self) -> None:
-        term = Term(io.StringIO(), reader=io.StringIO("a\r\nb\n"))
+        term = Term(TtyStream(), reader=io.StringIO("a\r\nb\n"))
         self.assertEqual(term.read_char(), "a")
         self.assertIs(term.read_line(), "")
-        term = Term(io.StringIO(), reader=io.StringIO("\x1b"))
+        term = Term(TtyStream(), reader=io.StringIO("\x1b"))
         self.assertEqual(term.read_key(), Key(KeyKind.ESCAPE))
-        term = Term(io.StringIO(), reader=io.StringIO("line\n"))
+        term = Term(TtyStream(), reader=io.StringIO("line\n"))
         self.assertEqual(term.read_line(), "line")
+        with patch.object(key_mod.getpass, "getpass", return_value="x"):
+            self.assertEqual(term.read_secure_line(), "x")
+            self.assertEqual(Term(TtyStream()).read_secure_line(), "x")
+
+    def test_read_char_skips_other_keys(self) -> None:
+        term = Term(TtyStream(), reader=io.StringIO("\x1b[A\r"))
+        self.assertEqual(term.read_char(), "\n")
+
+    def test_non_terminal_input(self) -> None:
+        term = Term(io.StringIO(), reader=io.StringIO("a"))
+        with self.assertRaises(OSError):
+            term.read_char()
+        self.assertIs(term.read_key().kind, KeyKind.UNKNOWN)
+        self.assertEqual(term.read_line(), "")
         self.assertEqual(term.read_secure_line(), "")
 
-        class TtyStream(io.StringIO):
-            def isatty(self) -> bool:
-                return True
-
-        tty_term = Term(TtyStream(), reader=io.StringIO(""))
-        with patch.object(key_mod.getpass, "getpass", return_value="x"):
-            self.assertEqual(tty_term.read_secure_line(), "x")
-
     def test_missing_reader(self) -> None:
-        term = Term(io.StringIO())
+        term = Term(TtyStream())
         for method in (term.read_char, term.read_key, term.read_line):
             with self.assertRaises(OSError):
                 method()

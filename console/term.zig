@@ -255,19 +255,29 @@ pub const Term = struct {
         try self.writer.print("\x1b[{d}D\x1b[0K", .{n});
     }
 
+    /// 读取一个字符；非终端返回 NotATerminal，回车返回 '\n'。
     pub fn readChar(self: *Term) !u21 {
-        const reader = self.reader orelse return error.NoReader;
-        return key_mod.readChar(reader);
+        if (!self.is_tty) return error.NotATerminal;
+        while (true) {
+            const key = try self.readKey();
+            switch (key.kind) {
+                .char => return key.ch,
+                .enter => return '\n',
+                else => {},
+            }
+        }
     }
 
+    /// 读取一个按键；非终端返回 unknown。
     pub fn readKey(self: *Term) !key_mod.Key {
+        if (!self.is_tty) return .{ .kind = .unknown };
         const reader = self.reader orelse return error.NoReader;
         return key_mod.readKey(reader);
     }
 
+    /// 读取一行；非终端返回空串。
     pub fn readLine(self: *Term, allocator: std.mem.Allocator) ![]u8 {
-        const reader = self.reader orelse return error.NoReader;
-        return key_mod.readLine(allocator, reader);
+        return self.readLineInitialText(allocator, "");
     }
 
     /// 带初始文本读取一行，返回初始文本之后新输入的文本。
