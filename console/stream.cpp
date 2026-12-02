@@ -22,34 +22,27 @@ Choice choice_of(std::ostream &os) {
     return static_cast<Choice>(os.iword(override_index()));
 }
 
-int stream_fd(std::ostream &os) {
+bool stream_enabled(std::ostream &os) {
+    switch (choice_of(os)) {
+    case Choice::always:
+        return true;
+    case Choice::never:
+        return false;
+    case Choice::auto_detect:
+        break;
+    }
     if (&os == &std::cout) {
-        return 1;
+        return colors_enabled();
     }
     if (&os == &std::cerr || &os == &std::clog) {
-        return 2;
+        return colors_enabled_stderr();
     }
-    return -1;
-}
-
-ColorMode mode_for(std::ostream &os) {
-    const Choice choice = choice_of(os);
-    if (choice == Choice::always) {
-        return detect_color_mode(true, ColorChoice::Always);
-    }
-    if (choice == Choice::never) {
-        return ColorMode::None;
-    }
-    const int fd = stream_fd(os);
-    if (fd < 0) {
-        return detect_color_mode(false, ColorChoice::Auto);
-    }
-    return detect_color_mode(is_terminal(fd), ColorChoice::Auto);
+    return false;
 }
 
 std::string rgb_spec(std::uint8_t red, std::uint8_t green, std::uint8_t blue, bool background) {
     static constexpr char kDigits[] = "0123456789abcdef";
-    std::string           spec = background ? "on_#" : "#";
+    std::string           spec      = background ? "on_#" : "#";
     for (const std::uint8_t value : {red, green, blue}) {
         spec.push_back(kDigits[value >> 4]);
         spec.push_back(kDigits[value & 0x0F]);
@@ -70,21 +63,19 @@ std::ostream &nocolorize(std::ostream &os) {
 }
 
 bool is_colorized(std::ostream &os) {
-    return mode_for(os) != ColorMode::None;
+    return stream_enabled(os);
 }
 
 std::ostream &style(std::ostream &os, std::string_view spec) {
-    const ColorMode mode = mode_for(os);
-    if (mode == ColorMode::None) {
-        return os;
+    if (stream_enabled(os)) {
+        os << Style::from_dotted_str(spec).codes();
     }
-    os << Style(std::string(spec)).codes(mode);
     return os;
 }
 
 std::ostream &reset(std::ostream &os) {
-    if (mode_for(os) != ColorMode::None) {
-        os << ANSI_RESET;
+    if (stream_enabled(os)) {
+        os << "\x1b[0m";
     }
     return os;
 }

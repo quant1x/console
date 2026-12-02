@@ -30,4 +30,4 @@
 - 说明符无法识别的片段忽略。
 - 颜色开关是进程级状态，测试需显式 `set_colors_enabled` 或 `force_styling`。
 
-Go 已对齐；C++ / Zig 仍在 Phase 1b 迁移中。
+Go 与 C++ 已迁移；Zig 仍在 Phase 1b 迁移中。

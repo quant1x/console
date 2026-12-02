@@ -1,105 +1,165 @@
 // Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 // SPDX-License-Identifier: MIT
 
-// 终端颜色能力与样式渲染。
-//
-// spec: console/color.py。
+// 颜色、样式与格式化包装，语义对齐 console-rs `utils.rs`。
 
 #pragma once
 #ifndef CONSOLE_COLOR_H
 #define CONSOLE_COLOR_H 1
 
-#include <array>
 #include <cstdint>
-#include <functional>
-#include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 
 namespace console {
 
-/// 着色开关，取值与命令行 `--color` 一致。
-enum class ColorChoice { Auto, Always, Never };
+/// 终端颜色。
+struct Color {
+    enum class Kind { Named, Color256, TrueColor };
 
-/// 终端可表示的色深。
-enum class ColorMode { None, Ansi16, Ansi256, TrueColor };
-
-/// 判断文件描述符是否指向终端。
-bool is_terminal(int fd);
-
-/// 判断标准输出 / 标准错误是否指向终端。
-bool stdout_is_terminal();
-bool stderr_is_terminal();
-
-/// 环境变量查询：返回值不存在时为空。
-using EnvLookup = std::function<std::optional<std::string>(std::string_view)>;
-
-/// 判定目标流应使用的色深，环境变量取自进程。
-ColorMode detect_color_mode(bool is_tty, ColorChoice choice = ColorChoice::Auto);
-
-/// 判定目标流应使用的色深，环境变量由 env 提供。
-ColorMode detect_color_mode_with(bool is_tty, ColorChoice choice, const EnvLookup &env);
-
-/// 判断目标流是否应输出颜色。
-bool color_supported(bool is_tty);
-
-/// 解析后的样式说明符字段，供 Style 内部使用。
-struct StyleSpec {
-    std::uint8_t                fg        = 0;
-    bool                        fg_set    = false;
-    int                         fg_256    = -1;
-    std::array<std::uint8_t, 3> fg_rgb    = {0, 0, 0};
-    bool                        fg_is_rgb = false;
-    bool                        fg_bright = false;
-    std::uint8_t                bg        = 0;
-    bool                        bg_set    = false;
-    int                         bg_256    = -1;
-    std::array<std::uint8_t, 3> bg_rgb    = {0, 0, 0};
-    bool                        bg_is_rgb = false;
-    bool                        bg_bright = false;
-    std::uint16_t               attr_bits = 0;
+    Kind    kind  = Kind::Named;
+    std::uint8_t index = 0;
+    std::uint8_t red   = 0;
+    std::uint8_t green = 0;
+    std::uint8_t blue  = 0;
 };
 
-/// 样式说明符：点分语法，无法识别的片段忽略。
+inline constexpr Color kBlack{Color::Kind::Named, 0, 0, 0, 0};
+inline constexpr Color kRed{Color::Kind::Named, 1, 0, 0, 0};
+inline constexpr Color kGreen{Color::Kind::Named, 2, 0, 0, 0};
+inline constexpr Color kYellow{Color::Kind::Named, 3, 0, 0, 0};
+inline constexpr Color kBlue{Color::Kind::Named, 4, 0, 0, 0};
+inline constexpr Color kMagenta{Color::Kind::Named, 5, 0, 0, 0};
+inline constexpr Color kCyan{Color::Kind::Named, 6, 0, 0, 0};
+inline constexpr Color kWhite{Color::Kind::Named, 7, 0, 0, 0};
+
+/// 构造 256 色。
+constexpr Color color256(std::uint8_t index) {
+    return Color{Color::Kind::Color256, index, 0, 0, 0};
+}
+
+/// 构造真彩色。
+constexpr Color true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) {
+    return Color{Color::Kind::TrueColor, 0, red, green, blue};
+}
+
+/// 文本属性，值等于 SGR 参数减一。
+enum class Attribute : std::uint8_t {
+    Bold = 0,
+    Dim,
+    Italic,
+    Underlined,
+    Blink,
+    BlinkFast,
+    Reverse,
+    Hidden,
+    Strikethrough,
+};
+
+class StyledObject;
+
+/// 可链式构建的样式。
 class Style {
 public:
-    explicit Style(std::string spec);
+    /// 空样式。
+    Style() = default;
 
-    /// 原始说明符。
-    const std::string &spec() const;
+    /// 解析点分说明符。
+    static Style from_dotted_str(std::string_view spec);
 
-    /// 给文本套上样式；ColorMode::None 或空文本、空说明符时原样返回。
-    std::string render(std::string_view text, ColorMode mode) const;
+    Style fg(Color color) const;
+    Style bg(Color color) const;
+    Style black() const;
+    Style red() const;
+    Style green() const;
+    Style yellow() const;
+    Style blue() const;
+    Style magenta() const;
+    Style cyan() const;
+    Style white() const;
+    Style color256(std::uint8_t index) const;
+    Style true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    Style on_black() const;
+    Style on_red() const;
+    Style on_green() const;
+    Style on_yellow() const;
+    Style on_blue() const;
+    Style on_magenta() const;
+    Style on_cyan() const;
+    Style on_white() const;
+    Style on_color256(std::uint8_t index) const;
+    Style on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    Style bright() const;
+    Style on_bright() const;
+    Style attr(Attribute attribute) const;
+    Style bold() const;
+    Style dim() const;
+    Style italic() const;
+    Style underlined() const;
+    Style blink() const;
+    Style blink_fast() const;
+    Style reverse() const;
+    Style hidden() const;
+    Style strikethrough() const;
+    Style force_styling(bool value) const;
+    Style for_stderr() const;
+    Style for_stdout() const;
 
-    /// 起始 SGR 序列（不含文本与复位）；无样式或 None 时为空。
-    std::string codes(ColorMode mode) const;
+    /// 绑定到值上。
+    StyledObject apply_to(std::string value) const;
+
+    /// 渲染为字符串。
+    std::string render(std::string_view value) const;
+
+    /// 起始 SGR 序列（不含文本与复位）。
+    std::string codes() const;
+
+    /// 是否应输出颜色。
+    bool enabled() const;
 
 private:
-    struct Parsed {
-        std::uint8_t             fg       = 0;
-        bool                     fg_set   = false;
-        int                      fg_256   = -1;
-        std::array<std::uint8_t, 3> fg_rgb = {0, 0, 0};
-        bool                     fg_is_rgb = false;
-        bool                     fg_bright = false;
-        std::uint8_t             bg       = 0;
-        bool                     bg_set   = false;
-        int                      bg_256   = -1;
-        std::array<std::uint8_t, 3> bg_rgb = {0, 0, 0};
-        bool                     bg_is_rgb = false;
-        bool                     bg_bright = false;
-        std::uint16_t            attr_bits = 0;
-    };
-
-    std::string spec_;
-    StyleSpec   parsed_;
+    bool                has_fg_    = false;
+    bool                has_bg_    = false;
+    Color               fg_{};
+    Color               bg_{};
+    bool                fg_bright_ = false;
+    bool                bg_bright_ = false;
+    std::uint16_t       attrs_     = 0;
+    bool                has_force_ = false;
+    bool                force_     = false;
+    bool                stderr_    = false;
 };
 
-/// 按样式说明符给文本着色。
-std::string apply_ansi_style(std::string_view text, std::string_view spec, ColorMode mode);
+/// 样式与值的绑定。
+class StyledObject {
+public:
+    StyledObject(Style style, std::string value);
 
-/// 统一的复位序列。
-inline constexpr std::string_view ANSI_RESET = "\x1b[0m";
+    StyledObject force_styling(bool value) const;
+    StyledObject for_stderr() const;
+    StyledObject for_stdout() const;
+
+    std::string str() const;
+
+private:
+    Style       style_;
+    std::string value_;
+};
+
+std::ostream &operator<<(std::ostream &os, const StyledObject &styled);
+
+/// 用空样式包装一个值。
+StyledObject style(std::string value);
+
+bool colors_enabled();
+bool colors_enabled_stderr();
+bool true_colors_enabled();
+bool true_colors_enabled_stderr();
+void set_colors_enabled(bool value);
+void set_colors_enabled_stderr(bool value);
+void set_true_colors_enabled(bool value);
+void set_true_colors_enabled_stderr(bool value);
 
 } // namespace console
 

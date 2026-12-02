@@ -15,7 +15,7 @@ int main() {
         std::cerr << "宽度计算不符合预期\n";
         return 1;
     }
-    const auto styled = console::Style("green.bold").render("ok", console::ColorMode::Ansi16);
+    const auto styled = console::Style::from_dotted_str("green.bold").apply_to("ok").force_styling(true).str();
     if (styled != "\x1b[32m\x1b[1mok\x1b[0m") {
         std::cerr << "样式渲染不符合预期\n";
         return 1;

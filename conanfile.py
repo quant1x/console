@@ -57,8 +57,12 @@ class ConsoleRecipe(ConanFile):
     exports_sources = (
         "CMakeLists.txt",
         "LICENSE",
+        "console/ansi.h",
+        "console/ansi.cpp",
         "console/color.h",
         "console/color.cpp",
+        "console/emoji.h",
+        "console/emoji.cpp",
         "console/stream.h",
         "console/stream.cpp",
         "console/width.h",

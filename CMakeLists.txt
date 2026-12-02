@@ -11,7 +11,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(console STATIC
+    console/ansi.cpp
     console/color.cpp
+    console/emoji.cpp
     console/stream.cpp
     console/width.cpp
 )
@@ -49,5 +51,5 @@ if (CONSOLE_BUILD_TESTS)
         target_compile_definitions(console_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
     endif ()
     add_test(NAME console_tests
-        COMMAND console_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/parity_cases.tsv)
+        COMMAND console_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/parity_cases_console_rs.tsv)
 endif ()
