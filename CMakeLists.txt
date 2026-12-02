@@ -12,6 +12,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 add_library(console STATIC
     console/color.cpp
+    console/stream.cpp
     console/width.cpp
 )
 add_library(quant1x::console ALIAS console)

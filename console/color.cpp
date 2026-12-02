@@ -360,9 +360,9 @@ const std::string &Style::spec() const {
     return spec_;
 }
 
-std::string Style::render(std::string_view text, ColorMode mode) const {
-    if (text.empty() || spec_.empty() || mode == ColorMode::None) {
-        return std::string(text);
+std::string Style::codes(ColorMode mode) const {
+    if (spec_.empty() || mode == ColorMode::None) {
+        return {};
     }
 
     std::vector<std::string> params;
@@ -378,7 +378,7 @@ std::string Style::render(std::string_view text, ColorMode mode) const {
         }
     }
     if (params.empty()) {
-        return std::string(text);
+        return {};
     }
 
     std::string out;
@@ -387,8 +387,20 @@ std::string Style::render(std::string_view text, ColorMode mode) const {
         out += param;
         out += 'm';
     }
+    return out;
+}
+
+std::string Style::render(std::string_view text, ColorMode mode) const {
+    if (text.empty() || spec_.empty() || mode == ColorMode::None) {
+        return std::string(text);
+    }
+    const std::string prefix = codes(mode);
+    if (prefix.empty()) {
+        return std::string(text);
+    }
+    std::string out = prefix;
     out += text;
-    out += "\x1b[0m";
+    out += ANSI_RESET;
     return out;
 }
 

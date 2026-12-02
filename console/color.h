@@ -71,6 +71,9 @@ public:
     /// 给文本套上样式；ColorMode::None 或空文本、空说明符时原样返回。
     std::string render(std::string_view text, ColorMode mode) const;
 
+    /// 起始 SGR 序列（不含文本与复位）；无样式或 None 时为空。
+    std::string codes(ColorMode mode) const;
+
 private:
     struct Parsed {
         std::uint8_t             fg       = 0;
@@ -94,6 +97,9 @@ private:
 
 /// 按样式说明符给文本着色。
 std::string apply_ansi_style(std::string_view text, std::string_view spec, ColorMode mode);
+
+/// 统一的复位序列。
+inline constexpr std::string_view ANSI_RESET = "\x1b[0m";
 
 } // namespace console
 

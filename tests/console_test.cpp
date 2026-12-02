@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "console/color.h"
+#include "console/stream.h"
 #include "console/width.h"
 
 namespace {
@@ -155,6 +156,9 @@ void test_color() {
     CHECK(Style("#ff0000").render("x", ColorMode::Ansi256) == "\x1b[38;5;196mx\x1b[0m");
     CHECK(Style("on_17").render("x", ColorMode::Ansi256) == "\x1b[48;5;17mx\x1b[0m");
 
+    CHECK(Style("red").codes(ColorMode::None).empty());
+    CHECK(Style("red").codes(ColorMode::TrueColor) == "\x1b[31m");
+    CHECK(Style("nope").codes(ColorMode::TrueColor).empty());
     for (const std::string_view spec : {"nope", "on_300", "300", "on_x", "#12345", "on_#11223", "#gggggg"}) {
         CHECK(Style(std::string(spec)).render("x", ColorMode::TrueColor) == "x");
     }
@@ -286,6 +290,101 @@ void test_edges() {
     CHECK(pad_and_truncate("\x1b[31mabcdef", 3, '>', true).size() > 0);
 }
 
+void test_stream() {
+    using namespace console;
+    namespace stream = console::stream;
+    const ColorMode forced   = detect_color_mode(true, ColorChoice::Always);
+    const std::string reset_text(ANSI_RESET);
+
+    std::ostringstream plain;
+    CHECK(!stream::is_colorized(plain));
+    stream::style(plain, "red");
+    stream::reset(plain);
+    CHECK(plain.str().empty());
+
+    std::ostringstream styled;
+    CHECK(&stream::colorize(styled) == &styled);
+    CHECK(stream::is_colorized(styled));
+    styled << stream::red << "x" << stream::reset;
+    CHECK(styled.str() == Style("red").render("x", forced));
+
+    std::ostringstream template_out;
+    stream::colorize(template_out);
+    stream::color<255, 0, 0>(template_out);
+    template_out << "x";
+    stream::on_color<17, 34, 51>(template_out);
+    stream::reset(template_out);
+    CHECK(template_out.str() == Style("#ff0000").codes(forced) + "x" +
+                                    Style("on_#112233").codes(forced) + reset_text);
+
+    std::ostringstream indexed_out;
+    stream::colorize(indexed_out);
+    stream::color<42>(indexed_out);
+    indexed_out << "x";
+    stream::on_color<17>(indexed_out);
+    stream::reset(indexed_out);
+    CHECK(indexed_out.str() ==
+          Style("42").codes(forced) + "x" + Style("on_17").codes(forced) + reset_text);
+
+    std::ostringstream runtime;
+    stream::colorize(runtime);
+    stream::rgb(runtime, 255, 0, 0, false);
+    stream::rgb(runtime, 17, 34, 51, true);
+    stream::indexed(runtime, 42, false);
+    stream::indexed(runtime, 17, true);
+    CHECK(runtime.str() == Style("#ff0000").codes(forced) + Style("on_#112233").codes(forced) +
+                               Style("42").codes(forced) + Style("on_17").codes(forced));
+
+    std::ostringstream applied;
+    stream::colorize(applied);
+    stream::style(applied, "green.bold");
+    stream::style(applied, "");
+    stream::style(applied, "nope");
+    CHECK(applied.str() == Style("green.bold").codes(forced));
+
+    using Fn = std::ostream &(*)(std::ostream &);
+    struct Named {
+        const char *spec;
+        Fn          fn;
+    };
+    const Named foreground[] = {
+        {"black", &stream::black},   {"red", &stream::red},     {"green", &stream::green},
+        {"yellow", &stream::yellow}, {"blue", &stream::blue},   {"magenta", &stream::magenta},
+        {"cyan", &stream::cyan},     {"white", &stream::white},
+    };
+    for (const auto &entry : foreground) {
+        std::ostringstream os;
+        stream::colorize(os);
+        os << entry.fn;
+        CHECK(os.str() == Style(entry.spec).codes(forced));
+    }
+    const Named background[] = {
+        {"on_black", &stream::on_black},     {"on_red", &stream::on_red},         {"on_green", &stream::on_green},
+        {"on_yellow", &stream::on_yellow},   {"on_blue", &stream::on_blue},       {"on_magenta", &stream::on_magenta},
+        {"on_cyan", &stream::on_cyan},       {"on_white", &stream::on_white},
+    };
+    for (const auto &entry : background) {
+        std::ostringstream os;
+        stream::colorize(os);
+        os << entry.fn;
+        CHECK(os.str() == Style(entry.spec).codes(forced));
+    }
+
+    std::ostringstream left;
+    std::ostringstream right;
+    stream::colorize(left);
+    CHECK(stream::is_colorized(left));
+    CHECK(!stream::is_colorized(right));
+    CHECK(&stream::nocolorize(left) == &left);
+    CHECK(!stream::is_colorized(left));
+    left << stream::red;
+    CHECK(left.str().empty());
+
+    (void)stream::is_colorized(std::cout);
+    (void)stream::is_colorized(std::cerr);
+    (void)stream::is_colorized(std::clog);
+}
+
 void test_parity(const std::string &path) {    std::ifstream in(path, std::ios::binary);
     if (!in) {
         std::cerr << "无法打开对拍语料: " << path << '\n';
@@ -337,6 +436,7 @@ int main(int argc, char **argv) {
     test_width();
     test_color();
     test_edges();
+    test_stream();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {

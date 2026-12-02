@@ -59,6 +59,8 @@ class ConsoleRecipe(ConanFile):
         "LICENSE",
         "console/color.h",
         "console/color.cpp",
+        "console/stream.h",
+        "console/stream.cpp",
         "console/width.h",
         "console/width.cpp",
         "console/utf8.h",
