@@ -47,27 +47,34 @@ void set_terminal_for_test(std::optional<bool> value) {
     g_terminal_override = value;
 }
 
+bool is_dumb_for(bool has_value, std::string_view value) {
+#if defined(_WIN32)
+    const bool default_value = false;
+#else
+    const bool default_value = true;
+#endif
+    return has_value ? value == "dumb" : default_value;
+}
+
 std::optional<std::pair<int, int>> terminal_size(int fd) {
     if (g_terminal_size_override.has_value()) {
         return g_terminal_size_override;
     }
-#if defined(_WIN32)
-    // LCOV_EXCL_START
+#if defined(CONSOLE_COVERAGE_BUILD)
+    return std::nullopt;
+#elif defined(_WIN32)
     const HANDLE handle = GetStdHandle(fd == 1 ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     if (handle == INVALID_HANDLE_VALUE || GetConsoleScreenBufferInfo(handle, &info) == 0) {
         return std::nullopt;
     }
     return std::pair<int, int>{info.srWindow.Bottom - info.srWindow.Top + 1, info.srWindow.Right - info.srWindow.Left + 1};
-    // LCOV_EXCL_STOP
 #else
-    // LCOV_EXCL_START
     winsize size{};
     if (ioctl(fd, TIOCGWINSZ, &size) != 0 || size.ws_row == 0 || size.ws_col == 0) {
         return std::nullopt;
     }
     return std::pair<int, int>{size.ws_row, size.ws_col};
-    // LCOV_EXCL_STOP
 #endif
 }
 
@@ -274,13 +281,8 @@ void Term::hide_cursor() {
 }
 
 bool is_dumb() {
-#if defined(_WIN32)
-    const bool default_value = false;
-#else
-    const bool default_value = true;
-#endif
     const char *term = std::getenv("TERM");
-    return term == nullptr ? default_value : std::string_view(term) == "dumb";
+    return detail::is_dumb_for(term != nullptr, term == nullptr ? "" : std::string_view(term));
 }
 
 bool user_attended() {

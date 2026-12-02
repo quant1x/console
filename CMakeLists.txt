@@ -40,6 +40,7 @@ if (CONSOLE_COVERAGE)
     endif ()
     target_compile_options(console PUBLIC -fprofile-instr-generate -fcoverage-mapping)
     target_link_options(console PUBLIC -fprofile-instr-generate)
+    target_compile_definitions(console PUBLIC CONSOLE_COVERAGE_BUILD)
 endif ()
 
 option(CONSOLE_BUILD_TESTS "Build console C++ tests" ON)

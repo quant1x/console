@@ -100,6 +100,7 @@ std::optional<std::pair<int, int>> terminal_size(int fd);
 void set_terminal_size_for_test(std::optional<std::pair<int, int>> value);
 void set_terminal_for_test(std::optional<bool> value);
 bool is_terminal_fd(int fd);
+bool is_dumb_for(bool has_value, std::string_view value);
 } // namespace detail
 
 } // namespace console

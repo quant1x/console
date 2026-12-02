@@ -418,6 +418,9 @@ void test_ansi_edges() {
         (void)strip_ansi_codes(input);
         (void)measure_text_width(input);
     }
+    const std::string double_escape = std::string(1, char(27)) + std::string(1, char(27));
+    (void)measure_text_width(double_escape);
+    (void)strip_ansi_codes(double_escape);
     for (const auto &input : inputs) {
         (void)strip_ansi_codes(input);
         (void)measure_text_width(input);
@@ -489,7 +492,12 @@ void test_term() {
     CHECK(tty.features().is_attended());
     CHECK(tty.features().family() == TermFamily::WindowsConsole || tty.features().family() == TermFamily::UnixTerm);
     CHECK(!tty.features().is_msys_tty());
-    CHECK(tty.features().wants_emoji() || !tty.features().wants_emoji());
+    unset_env("WT_SESSION");
+    (void)tty.features().wants_emoji();
+    set_env("WT_SESSION", "1");
+    (void)tty.features().wants_emoji();
+    unset_env("WT_SESSION");
+    (void)no_fd.features().wants_emoji();
 
     unset_env("NO_COLOR");
     unset_env("TERM");
@@ -503,6 +511,8 @@ void test_term() {
     unset_env("TERM");
     set_env("COLORTERM", "truecolor");
     CHECK(tty.features().true_colors_supported());
+    set_env("COLORTERM", "24bit");
+    CHECK(tty.features().true_colors_supported());
     set_env("COLORTERM", "kitty");
     CHECK(!tty.features().true_colors_supported());
     unset_env("COLORTERM");
@@ -513,7 +523,14 @@ void test_term() {
     CHECK(!no_fd.features().colors_supported());
     CHECK(!no_fd.features().true_colors_supported());
     CHECK(no_fd.features().family() == TermFamily::File);
-    CHECK(is_dumb() || !is_dumb());
+    unset_env("TERM");
+    (void)is_dumb();
+    set_env("TERM", "xterm");
+    CHECK(!is_dumb());
+    CHECK(!detail::is_dumb_for(true, "xterm"));
+    CHECK(detail::is_dumb_for(true, "dumb"));
+    (void)detail::is_dumb_for(false, "");
+    unset_env("TERM");
     (void)user_attended();
     (void)user_attended_stderr();
 

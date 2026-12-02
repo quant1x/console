@@ -17,7 +17,7 @@ bool is_final_char(char ch) {
 int transition(int state, char ch) {
     const auto c = static_cast<unsigned char>(ch);
     if (c == 0x1B || c == 0x9B) {
-        return state == 0 ? 1 : 12;
+        return 12;
     }
     if (ch == '(' || ch == ')') {
         if (state == 1) {
