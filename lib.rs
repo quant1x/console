@@ -7,9 +7,10 @@
 //! 色深探测与样式渲染。Python 实现是语义锚点（spec），Rust 侧按同一契约对齐。
 //!
 //! ```
-//! use console::width::{measure_text_width, truncate};
-//! use console::color::{ColorMode, Style};
+//! use console::color::ColorMode;
+//! use console::{Style, measure_text_width, truncate};
 //!
+//! assert_eq!(console::width::measure_text_width("中"), 2);
 //! assert_eq!(measure_text_width("\x1b[31m中文\x1b[0m"), 4);
 //! assert_eq!(truncate("很长的一段中文标题", 11), "很长的一段…");
 //! let red = Style::new("#ff0000");
@@ -18,16 +19,9 @@
 
 #![forbid(unsafe_code)]
 
-pub mod color;
-pub mod width;
+pub mod console;
 
-pub use color::{
-    ColorChoice, ColorMode, Style, apply_ansi_style, color_supported, detect_color_mode,
-};
-pub use width::{
-    Align, DEFAULT_WIDTH, Width, ansi_segments, ansi_slice, char_width, measure_text_width,
-    pad_and_truncate, str_width, truncate, truncate_with,
-};
+pub use console::*;
 
 /// 本 crate 的版本（`Cargo.toml`）。
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

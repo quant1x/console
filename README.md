@@ -58,8 +58,9 @@ assert_eq!(Style::new("#ff0000").render("涨幅", ColorMode::Ansi16), "\x1b[91m�
 
 ```
 Cargo.toml      Rust crate（package = quant1x-console，lib = console）
+lib.rs          Rust crate 入口，聚合 console 模块
 console/
-  lib.rs        Rust crate 入口，重导出 width / color
+  mod.rs        Rust 模块入口，重导出 width / color
   width.py      字符宽度、ANSI 分段、测宽、切片、补白、截断
   width.rs      width 的 Rust 实现
   width.md      宽度契约
