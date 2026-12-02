@@ -14,26 +14,18 @@ from conan.tools.files import copy
 
 
 def _latest_git_tag(recipe_folder: str) -> str:
-    """取 git 仓库最新 tag；非 git 场景返回空串。"""
+    """取当前分支可达的最新 tag；非 git 或无 tag 时返回空串。"""
     try:
-        commit = subprocess.run(
-            ["git", "rev-list", "--tags", "--max-count=1"],
+        result = subprocess.run(
+            ["git", "describe", "--tags", "--abbrev=0"],
             cwd=recipe_folder,
             capture_output=True,
             text=True,
             check=False,
-        ).stdout.strip()
-        if not commit:
-            return ""
-        return subprocess.run(
-            ["git", "describe", "--tags", commit],
-            cwd=recipe_folder,
-            capture_output=True,
-            text=True,
-            check=False,
-        ).stdout.strip()
+        )
     except OSError:
         return ""
+    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 class ConsoleRecipe(ConanFile):
