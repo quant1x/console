@@ -65,8 +65,9 @@ cargo test                                               # Rust 单元用例 + �
 cargo llvm-cov --lib --fail-under-lines 100              # Rust 库覆盖率（行/区域/函数）
 ```
 
-`tests/parity_cases.tsv` 是 Python 与 Rust 共用的对拍语料，由 Python spec 生成；
-`console/parity_test.py` 与 `tests/parity.rs` 读同一份文件，要求两边输出逐字一致。
+`tests/parity_cases.tsv` 是 Python 与 Rust 共用的对拍语料，由 Python spec 生成
+（`tests/gen_parity_cases.py`）；`console/parity_test.py` 与 `tests/parity.rs`
+读同一份文件，要求两边输出逐字一致。
 
 ## 目录
 

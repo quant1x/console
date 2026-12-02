@@ -15,4 +15,5 @@
 *.proto text eol=lf
 *.zig text eol=lf
 *.csv text eol=lf
+*.tsv text eol=lf
 .githooks/* text eol=lf
