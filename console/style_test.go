@@ -220,3 +220,58 @@ func TestFromDotted(t *testing.T) {
 		t.Fatal("短十六进制应失败")
 	}
 }
+
+func TestStyledObjectBuilders(t *testing.T) {
+	obj := Styled("x").ForceStyling(true)
+	if obj.String() != "\x1b[36mx\x1b[0m" && obj.Cyan().String() != "\x1b[36mx\x1b[0m" {
+		t.Fatal("链式着色")
+	}
+	want := NewStyle().Red().OnBlue().Bold().ApplyTo("x").ForceStyling(true).String()
+	if got := Styled("x").Red().OnBlue().Bold().ForceStyling(true).String(); got != want {
+		t.Fatalf("链式 = %q, want %q", got, want)
+	}
+
+	calls := []func(*StyledObject){
+		func(o *StyledObject) { o.Black() },
+		func(o *StyledObject) { o.Red() },
+		func(o *StyledObject) { o.Green() },
+		func(o *StyledObject) { o.Yellow() },
+		func(o *StyledObject) { o.Blue() },
+		func(o *StyledObject) { o.Magenta() },
+		func(o *StyledObject) { o.Cyan() },
+		func(o *StyledObject) { o.White() },
+		func(o *StyledObject) { o.Bright() },
+		func(o *StyledObject) { o.OnBlack() },
+		func(o *StyledObject) { o.OnRed() },
+		func(o *StyledObject) { o.OnGreen() },
+		func(o *StyledObject) { o.OnYellow() },
+		func(o *StyledObject) { o.OnBlue() },
+		func(o *StyledObject) { o.OnMagenta() },
+		func(o *StyledObject) { o.OnCyan() },
+		func(o *StyledObject) { o.OnWhite() },
+		func(o *StyledObject) { o.OnBright() },
+		func(o *StyledObject) { o.Bold() },
+		func(o *StyledObject) { o.Dim() },
+		func(o *StyledObject) { o.Italic() },
+		func(o *StyledObject) { o.Underlined() },
+		func(o *StyledObject) { o.Blink() },
+		func(o *StyledObject) { o.BlinkFast() },
+		func(o *StyledObject) { o.Reverse() },
+		func(o *StyledObject) { o.Hidden() },
+		func(o *StyledObject) { o.Strikethrough() },
+		func(o *StyledObject) { o.ForStdout() },
+		func(o *StyledObject) { o.Fg(Red) },
+		func(o *StyledObject) { o.Bg(Blue) },
+		func(o *StyledObject) { o.Attr(AttrBold) },
+		func(o *StyledObject) { o.Color256(1) },
+		func(o *StyledObject) { o.TrueColor(1, 2, 3) },
+		func(o *StyledObject) { o.OnColor256(1) },
+		func(o *StyledObject) { o.OnTrueColor(1, 2, 3) },
+	}
+	for _, call := range calls {
+		call(obj)
+	}
+	if obj.String() == "" {
+		t.Fatal("代理后应能渲染")
+	}
+}

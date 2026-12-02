@@ -321,6 +321,146 @@ pub const StyledObject = struct {
     style: Style,
     value: []const u8,
 
+    pub fn fgColor(self: StyledObject, color: Color) StyledObject {
+        return .{ .style = self.style.fgColor(color), .value = self.value };
+    }
+
+    pub fn bgColor(self: StyledObject, color: Color) StyledObject {
+        return .{ .style = self.style.bgColor(color), .value = self.value };
+    }
+
+    pub fn attr(self: StyledObject, attribute: Attribute) StyledObject {
+        return .{ .style = self.style.attr(attribute), .value = self.value };
+    }
+
+    pub fn color256Fg(self: StyledObject, index: u8) StyledObject {
+        return .{ .style = self.style.color256Fg(index), .value = self.value };
+    }
+
+    pub fn trueColorFg(self: StyledObject, r: u8, g: u8, b: u8) StyledObject {
+        return .{ .style = self.style.trueColorFg(r, g, b), .value = self.value };
+    }
+
+    pub fn onColor256(self: StyledObject, index: u8) StyledObject {
+        return .{ .style = self.style.onColor256(index), .value = self.value };
+    }
+
+    pub fn onTrueColor(self: StyledObject, r: u8, g: u8, b: u8) StyledObject {
+        return .{ .style = self.style.onTrueColor(r, g, b), .value = self.value };
+    }
+
+    pub fn blackColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.blackColor(), .value = self.value };
+    }
+
+    pub fn redColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.redColor(), .value = self.value };
+    }
+
+    pub fn greenColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.greenColor(), .value = self.value };
+    }
+
+    pub fn yellowColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.yellowColor(), .value = self.value };
+    }
+
+    pub fn blueColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.blueColor(), .value = self.value };
+    }
+
+    pub fn magentaColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.magentaColor(), .value = self.value };
+    }
+
+    pub fn cyanColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.cyanColor(), .value = self.value };
+    }
+
+    pub fn whiteColor(self: StyledObject) StyledObject {
+        return .{ .style = self.style.whiteColor(), .value = self.value };
+    }
+
+    pub fn bright(self: StyledObject) StyledObject {
+        return .{ .style = self.style.bright(), .value = self.value };
+    }
+
+    pub fn onBlack(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onBlack(), .value = self.value };
+    }
+
+    pub fn onRed(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onRed(), .value = self.value };
+    }
+
+    pub fn onGreen(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onGreen(), .value = self.value };
+    }
+
+    pub fn onYellow(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onYellow(), .value = self.value };
+    }
+
+    pub fn onBlue(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onBlue(), .value = self.value };
+    }
+
+    pub fn onMagenta(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onMagenta(), .value = self.value };
+    }
+
+    pub fn onCyan(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onCyan(), .value = self.value };
+    }
+
+    pub fn onWhite(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onWhite(), .value = self.value };
+    }
+
+    pub fn onBright(self: StyledObject) StyledObject {
+        return .{ .style = self.style.onBright(), .value = self.value };
+    }
+
+    pub fn bold(self: StyledObject) StyledObject {
+        return .{ .style = self.style.bold(), .value = self.value };
+    }
+
+    pub fn dim(self: StyledObject) StyledObject {
+        return .{ .style = self.style.dim(), .value = self.value };
+    }
+
+    pub fn italic(self: StyledObject) StyledObject {
+        return .{ .style = self.style.italic(), .value = self.value };
+    }
+
+    pub fn underlined(self: StyledObject) StyledObject {
+        return .{ .style = self.style.underlined(), .value = self.value };
+    }
+
+    pub fn blink(self: StyledObject) StyledObject {
+        return .{ .style = self.style.blink(), .value = self.value };
+    }
+
+    pub fn blinkFast(self: StyledObject) StyledObject {
+        return .{ .style = self.style.blinkFast(), .value = self.value };
+    }
+
+    pub fn reverse(self: StyledObject) StyledObject {
+        return .{ .style = self.style.reverse(), .value = self.value };
+    }
+
+    pub fn hidden(self: StyledObject) StyledObject {
+        return .{ .style = self.style.hidden(), .value = self.value };
+    }
+
+    pub fn strikethrough(self: StyledObject) StyledObject {
+        return .{ .style = self.style.strikethrough(), .value = self.value };
+    }
+
+    pub fn forStdout(self: StyledObject) StyledObject {
+        return .{ .style = self.style.forStdout(), .value = self.value };
+    }
+
     pub fn render(self: StyledObject, allocator: std.mem.Allocator) ![]u8 {
         return self.style.render(allocator, self.value);
     }

@@ -366,6 +366,216 @@ func (o *StyledObject) ForStderr() *StyledObject {
 	return o
 }
 
+// Fg 委托给样式构建器。
+func (o *StyledObject) Fg(color Color) *StyledObject {
+	o.style.Fg(color)
+	return o
+}
+
+// Bg 委托给样式构建器。
+func (o *StyledObject) Bg(color Color) *StyledObject {
+	o.style.Bg(color)
+	return o
+}
+
+// Attr 委托给样式构建器。
+func (o *StyledObject) Attr(attribute Attribute) *StyledObject {
+	o.style.Attr(attribute)
+	return o
+}
+
+// Color256 委托给样式构建器。
+func (o *StyledObject) Color256(index uint8) *StyledObject {
+	o.style.Color256(index)
+	return o
+}
+
+// TrueColor 委托给样式构建器。
+func (o *StyledObject) TrueColor(red, green, blue uint8) *StyledObject {
+	o.style.TrueColor(red, green, blue)
+	return o
+}
+
+// OnColor256 委托给样式构建器。
+func (o *StyledObject) OnColor256(index uint8) *StyledObject {
+	o.style.OnColor256(index)
+	return o
+}
+
+// OnTrueColor 委托给样式构建器。
+func (o *StyledObject) OnTrueColor(red, green, blue uint8) *StyledObject {
+	o.style.OnTrueColor(red, green, blue)
+	return o
+}
+
+// Black 委托给样式构建器。
+func (o *StyledObject) Black() *StyledObject {
+	o.style.Black()
+	return o
+}
+
+// Red 委托给样式构建器。
+func (o *StyledObject) Red() *StyledObject {
+	o.style.Red()
+	return o
+}
+
+// Green 委托给样式构建器。
+func (o *StyledObject) Green() *StyledObject {
+	o.style.Green()
+	return o
+}
+
+// Yellow 委托给样式构建器。
+func (o *StyledObject) Yellow() *StyledObject {
+	o.style.Yellow()
+	return o
+}
+
+// Blue 委托给样式构建器。
+func (o *StyledObject) Blue() *StyledObject {
+	o.style.Blue()
+	return o
+}
+
+// Magenta 委托给样式构建器。
+func (o *StyledObject) Magenta() *StyledObject {
+	o.style.Magenta()
+	return o
+}
+
+// Cyan 委托给样式构建器。
+func (o *StyledObject) Cyan() *StyledObject {
+	o.style.Cyan()
+	return o
+}
+
+// White 委托给样式构建器。
+func (o *StyledObject) White() *StyledObject {
+	o.style.White()
+	return o
+}
+
+// Bright 委托给样式构建器。
+func (o *StyledObject) Bright() *StyledObject {
+	o.style.Bright()
+	return o
+}
+
+// OnBlack 委托给样式构建器。
+func (o *StyledObject) OnBlack() *StyledObject {
+	o.style.OnBlack()
+	return o
+}
+
+// OnRed 委托给样式构建器。
+func (o *StyledObject) OnRed() *StyledObject {
+	o.style.OnRed()
+	return o
+}
+
+// OnGreen 委托给样式构建器。
+func (o *StyledObject) OnGreen() *StyledObject {
+	o.style.OnGreen()
+	return o
+}
+
+// OnYellow 委托给样式构建器。
+func (o *StyledObject) OnYellow() *StyledObject {
+	o.style.OnYellow()
+	return o
+}
+
+// OnBlue 委托给样式构建器。
+func (o *StyledObject) OnBlue() *StyledObject {
+	o.style.OnBlue()
+	return o
+}
+
+// OnMagenta 委托给样式构建器。
+func (o *StyledObject) OnMagenta() *StyledObject {
+	o.style.OnMagenta()
+	return o
+}
+
+// OnCyan 委托给样式构建器。
+func (o *StyledObject) OnCyan() *StyledObject {
+	o.style.OnCyan()
+	return o
+}
+
+// OnWhite 委托给样式构建器。
+func (o *StyledObject) OnWhite() *StyledObject {
+	o.style.OnWhite()
+	return o
+}
+
+// OnBright 委托给样式构建器。
+func (o *StyledObject) OnBright() *StyledObject {
+	o.style.OnBright()
+	return o
+}
+
+// Bold 委托给样式构建器。
+func (o *StyledObject) Bold() *StyledObject {
+	o.style.Bold()
+	return o
+}
+
+// Dim 委托给样式构建器。
+func (o *StyledObject) Dim() *StyledObject {
+	o.style.Dim()
+	return o
+}
+
+// Italic 委托给样式构建器。
+func (o *StyledObject) Italic() *StyledObject {
+	o.style.Italic()
+	return o
+}
+
+// Underlined 委托给样式构建器。
+func (o *StyledObject) Underlined() *StyledObject {
+	o.style.Underlined()
+	return o
+}
+
+// Blink 委托给样式构建器。
+func (o *StyledObject) Blink() *StyledObject {
+	o.style.Blink()
+	return o
+}
+
+// BlinkFast 委托给样式构建器。
+func (o *StyledObject) BlinkFast() *StyledObject {
+	o.style.BlinkFast()
+	return o
+}
+
+// Reverse 委托给样式构建器。
+func (o *StyledObject) Reverse() *StyledObject {
+	o.style.Reverse()
+	return o
+}
+
+// Hidden 委托给样式构建器。
+func (o *StyledObject) Hidden() *StyledObject {
+	o.style.Hidden()
+	return o
+}
+
+// Strikethrough 委托给样式构建器。
+func (o *StyledObject) Strikethrough() *StyledObject {
+	o.style.Strikethrough()
+	return o
+}
+
+// ForStdout 委托给样式构建器。
+func (o *StyledObject) ForStdout() *StyledObject {
+	o.style.ForStdout()
+	return o
+}
+
 // Styled 用空样式包装值。
 func Styled(value any) *StyledObject {
 	return NewStyle().ApplyTo(value)

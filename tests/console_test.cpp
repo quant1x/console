@@ -399,6 +399,45 @@ void test_env_defaults() {
 
 void test_styled_object_edges() {
     using namespace console;
+    CHECK(style("x").cyan().force_styling(true).str() == "\x1b[36mx\x1b[0m");
+    const std::string chained = Style().red().on_blue().bold().apply_to("x").force_styling(true).str();
+    CHECK(style("x").red().on_blue().bold().force_styling(true).str() == chained);
+
+    const StyledObject proxy(Style(), "x");
+    (void)proxy.fg(kRed);
+    (void)proxy.bg(kBlue);
+    (void)proxy.attr(Attribute::Bold);
+    (void)proxy.black();
+    (void)proxy.red();
+    (void)proxy.green();
+    (void)proxy.yellow();
+    (void)proxy.blue();
+    (void)proxy.magenta();
+    (void)proxy.cyan();
+    (void)proxy.white();
+    (void)proxy.color256(1);
+    (void)proxy.true_color(1, 2, 3);
+    (void)proxy.bright();
+    (void)proxy.on_black();
+    (void)proxy.on_red();
+    (void)proxy.on_green();
+    (void)proxy.on_yellow();
+    (void)proxy.on_blue();
+    (void)proxy.on_magenta();
+    (void)proxy.on_cyan();
+    (void)proxy.on_white();
+    (void)proxy.on_color256(1);
+    (void)proxy.on_true_color(1, 2, 3);
+    (void)proxy.on_bright();
+    (void)proxy.bold();
+    (void)proxy.dim();
+    (void)proxy.italic();
+    (void)proxy.underlined();
+    (void)proxy.blink();
+    (void)proxy.blink_fast();
+    (void)proxy.reverse();
+    (void)proxy.hidden();
+    (void)proxy.strikethrough();
     const auto styled = Style().red().apply_to("x").force_styling(true);
     CHECK(styled.for_stderr().str() == "[31mx[0m");
     CHECK(styled.for_stdout().str() == "[31mx[0m");

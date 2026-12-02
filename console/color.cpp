@@ -365,6 +365,143 @@ StyledObject StyledObject::for_stdout() const {
     return StyledObject(style_.for_stdout(), value_);
 }
 
+StyledObject StyledObject::fg(Color color) const {
+    return StyledObject(style_.fg(color), value_);
+}
+
+StyledObject StyledObject::bg(Color color) const {
+    return StyledObject(style_.bg(color), value_);
+}
+
+StyledObject StyledObject::attr(Attribute attribute) const {
+    return StyledObject(style_.attr(attribute), value_);
+}
+
+StyledObject StyledObject::color256(std::uint8_t index) const {
+    return StyledObject(style_.color256(index), value_);
+}
+
+StyledObject StyledObject::true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const {
+    return StyledObject(style_.true_color(red, green, blue), value_);
+}
+
+StyledObject StyledObject::on_color256(std::uint8_t index) const {
+    return StyledObject(style_.on_color256(index), value_);
+}
+
+StyledObject StyledObject::on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const {
+    return StyledObject(style_.on_true_color(red, green, blue), value_);
+}
+
+StyledObject StyledObject::black() const {
+    return StyledObject(style_.black(), value_);
+}
+
+StyledObject StyledObject::red() const {
+    return StyledObject(style_.red(), value_);
+}
+
+StyledObject StyledObject::green() const {
+    return StyledObject(style_.green(), value_);
+}
+
+StyledObject StyledObject::yellow() const {
+    return StyledObject(style_.yellow(), value_);
+}
+
+StyledObject StyledObject::blue() const {
+    return StyledObject(style_.blue(), value_);
+}
+
+StyledObject StyledObject::magenta() const {
+    return StyledObject(style_.magenta(), value_);
+}
+
+StyledObject StyledObject::cyan() const {
+    return StyledObject(style_.cyan(), value_);
+}
+
+StyledObject StyledObject::white() const {
+    return StyledObject(style_.white(), value_);
+}
+
+StyledObject StyledObject::bright() const {
+    return StyledObject(style_.bright(), value_);
+}
+
+StyledObject StyledObject::on_black() const {
+    return StyledObject(style_.on_black(), value_);
+}
+
+StyledObject StyledObject::on_red() const {
+    return StyledObject(style_.on_red(), value_);
+}
+
+StyledObject StyledObject::on_green() const {
+    return StyledObject(style_.on_green(), value_);
+}
+
+StyledObject StyledObject::on_yellow() const {
+    return StyledObject(style_.on_yellow(), value_);
+}
+
+StyledObject StyledObject::on_blue() const {
+    return StyledObject(style_.on_blue(), value_);
+}
+
+StyledObject StyledObject::on_magenta() const {
+    return StyledObject(style_.on_magenta(), value_);
+}
+
+StyledObject StyledObject::on_cyan() const {
+    return StyledObject(style_.on_cyan(), value_);
+}
+
+StyledObject StyledObject::on_white() const {
+    return StyledObject(style_.on_white(), value_);
+}
+
+StyledObject StyledObject::on_bright() const {
+    return StyledObject(style_.on_bright(), value_);
+}
+
+StyledObject StyledObject::bold() const {
+    return StyledObject(style_.bold(), value_);
+}
+
+StyledObject StyledObject::dim() const {
+    return StyledObject(style_.dim(), value_);
+}
+
+StyledObject StyledObject::italic() const {
+    return StyledObject(style_.italic(), value_);
+}
+
+StyledObject StyledObject::underlined() const {
+    return StyledObject(style_.underlined(), value_);
+}
+
+StyledObject StyledObject::blink() const {
+    return StyledObject(style_.blink(), value_);
+}
+
+StyledObject StyledObject::blink_fast() const {
+    return StyledObject(style_.blink_fast(), value_);
+}
+
+StyledObject StyledObject::reverse() const {
+    return StyledObject(style_.reverse(), value_);
+}
+
+StyledObject StyledObject::hidden() const {
+    return StyledObject(style_.hidden(), value_);
+}
+
+StyledObject StyledObject::strikethrough() const {
+    return StyledObject(style_.strikethrough(), value_);
+}
+
+
 std::string StyledObject::str() const {
     return style_.render(value_);
 }

@@ -140,6 +140,41 @@ public:
     StyledObject for_stderr() const;
     StyledObject for_stdout() const;
 
+    StyledObject fg(Color color) const;
+    StyledObject bg(Color color) const;
+    StyledObject attr(Attribute attribute) const;
+    StyledObject color256(std::uint8_t index) const;
+    StyledObject true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    StyledObject on_color256(std::uint8_t index) const;
+    StyledObject on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    StyledObject black() const;
+    StyledObject red() const;
+    StyledObject green() const;
+    StyledObject yellow() const;
+    StyledObject blue() const;
+    StyledObject magenta() const;
+    StyledObject cyan() const;
+    StyledObject white() const;
+    StyledObject bright() const;
+    StyledObject on_black() const;
+    StyledObject on_red() const;
+    StyledObject on_green() const;
+    StyledObject on_yellow() const;
+    StyledObject on_blue() const;
+    StyledObject on_magenta() const;
+    StyledObject on_cyan() const;
+    StyledObject on_white() const;
+    StyledObject on_bright() const;
+    StyledObject bold() const;
+    StyledObject dim() const;
+    StyledObject italic() const;
+    StyledObject underlined() const;
+    StyledObject blink() const;
+    StyledObject blink_fast() const;
+    StyledObject reverse() const;
+    StyledObject hidden() const;
+    StyledObject strikethrough() const;
+
     std::string str() const;
 
 private:

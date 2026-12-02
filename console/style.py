@@ -439,6 +439,147 @@ class StyledObject:
         self._style.for_stderr()
         return self
 
+    def fg(self, color: Color | Color256 | TrueColor) -> "StyledObject":
+        self._style.fg(color)
+        return self
+
+    def bg(self, color: Color | Color256 | TrueColor) -> "StyledObject":
+        self._style.bg(color)
+        return self
+
+    def attr(self, attribute: Attribute) -> "StyledObject":
+        self._style.attr(attribute)
+        return self
+
+    def color256(self, index: int) -> "StyledObject":
+        self._style.color256(index)
+        return self
+
+    def true_color(self, red: int, green: int, blue: int) -> "StyledObject":
+        self._style.true_color(red, green, blue)
+        return self
+
+    def on_color256(self, index: int) -> "StyledObject":
+        self._style.on_color256(index)
+        return self
+
+    def on_true_color(self, red: int, green: int, blue: int) -> "StyledObject":
+        self._style.on_true_color(red, green, blue)
+        return self
+
+    def black(self) -> "StyledObject":
+        self._style.black()
+        return self
+
+    def red(self) -> "StyledObject":
+        self._style.red()
+        return self
+
+    def green(self) -> "StyledObject":
+        self._style.green()
+        return self
+
+    def yellow(self) -> "StyledObject":
+        self._style.yellow()
+        return self
+
+    def blue(self) -> "StyledObject":
+        self._style.blue()
+        return self
+
+    def magenta(self) -> "StyledObject":
+        self._style.magenta()
+        return self
+
+    def cyan(self) -> "StyledObject":
+        self._style.cyan()
+        return self
+
+    def white(self) -> "StyledObject":
+        self._style.white()
+        return self
+
+    def bright(self) -> "StyledObject":
+        self._style.bright()
+        return self
+
+    def on_black(self) -> "StyledObject":
+        self._style.on_black()
+        return self
+
+    def on_red(self) -> "StyledObject":
+        self._style.on_red()
+        return self
+
+    def on_green(self) -> "StyledObject":
+        self._style.on_green()
+        return self
+
+    def on_yellow(self) -> "StyledObject":
+        self._style.on_yellow()
+        return self
+
+    def on_blue(self) -> "StyledObject":
+        self._style.on_blue()
+        return self
+
+    def on_magenta(self) -> "StyledObject":
+        self._style.on_magenta()
+        return self
+
+    def on_cyan(self) -> "StyledObject":
+        self._style.on_cyan()
+        return self
+
+    def on_white(self) -> "StyledObject":
+        self._style.on_white()
+        return self
+
+    def on_bright(self) -> "StyledObject":
+        self._style.on_bright()
+        return self
+
+    def bold(self) -> "StyledObject":
+        self._style.bold()
+        return self
+
+    def dim(self) -> "StyledObject":
+        self._style.dim()
+        return self
+
+    def italic(self) -> "StyledObject":
+        self._style.italic()
+        return self
+
+    def underlined(self) -> "StyledObject":
+        self._style.underlined()
+        return self
+
+    def blink(self) -> "StyledObject":
+        self._style.blink()
+        return self
+
+    def blink_fast(self) -> "StyledObject":
+        self._style.blink_fast()
+        return self
+
+    def reverse(self) -> "StyledObject":
+        self._style.reverse()
+        return self
+
+    def hidden(self) -> "StyledObject":
+        self._style.hidden()
+        return self
+
+    def strikethrough(self) -> "StyledObject":
+        self._style.strikethrough()
+        return self
+
+    def for_stdout(self) -> "StyledObject":
+        self._style.for_stdout()
+        return self
+
+
     def __str__(self) -> str:
         return self._style._render(str(self._value))
 

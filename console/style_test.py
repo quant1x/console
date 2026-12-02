@@ -221,6 +221,52 @@ class StyleRenderTest(unittest.TestCase):
         self.assertEqual(repr(styled), "\x1b[31mx" + _RESET)
         self.assertEqual(str(style("x").force_styling(False)), "x")
 
+    def test_chained_builders(self) -> None:
+        self.assertEqual(str(style("x").cyan().force_styling(True)), "\x1b[36mx" + _RESET)
+        expected = str(Style().red().on_blue().bold().apply_to("x").force_styling(True))
+        self.assertEqual(str(style("x").red().on_blue().bold().force_styling(True)), expected)
+
+    def test_all_builder_proxies(self) -> None:
+        obj = style("x").force_styling(True)
+        for name in (
+            "black",
+            "red",
+            "green",
+            "yellow",
+            "blue",
+            "magenta",
+            "cyan",
+            "white",
+            "bright",
+            "on_black",
+            "on_red",
+            "on_green",
+            "on_yellow",
+            "on_blue",
+            "on_magenta",
+            "on_cyan",
+            "on_white",
+            "on_bright",
+            "bold",
+            "dim",
+            "italic",
+            "underlined",
+            "blink",
+            "blink_fast",
+            "reverse",
+            "hidden",
+            "strikethrough",
+            "for_stdout",
+        ):
+            self.assertIs(getattr(obj, name)(), obj)
+        self.assertIs(obj.fg(Color.RED), obj)
+        self.assertIs(obj.bg(Color.BLUE), obj)
+        self.assertIs(obj.attr(Attribute.BOLD), obj)
+        self.assertIs(obj.color256(1), obj)
+        self.assertIs(obj.true_color(1, 2, 3), obj)
+        self.assertIs(obj.on_color256(1), obj)
+        self.assertIs(obj.on_true_color(1, 2, 3), obj)
+
 
 class FromDottedTest(unittest.TestCase):
     def test_named_and_attrs(self) -> None:

@@ -581,3 +581,56 @@ test "secure line" {
         try std.testing.expectEqual(@as(usize, 0), output.written().len);
     }
 }
+
+test "styled object builders" {
+    const allocator = std.testing.allocator;
+    const cyan = try console_style.style("x").cyanColor().forceStyling(true).render(allocator);
+    defer allocator.free(cyan);
+    try std.testing.expectEqualStrings("\x1b[36mx\x1b[0m", cyan);
+
+    const want = try console_style.Style.init().redColor().onBlue().bold().forceStyling(true).render(allocator, "x");
+    defer allocator.free(want);
+    const got = try console_style.style("x").redColor().onBlue().bold().forceStyling(true).render(allocator);
+    defer allocator.free(got);
+    try std.testing.expectEqualStrings(want, got);
+
+    var proxy = console_style.style("x");
+    proxy = proxy.fgColor(console_style.red);
+    proxy = proxy.bgColor(console_style.blue);
+    proxy = proxy.attr(.bold);
+    proxy = proxy.blackColor();
+    proxy = proxy.redColor();
+    proxy = proxy.greenColor();
+    proxy = proxy.yellowColor();
+    proxy = proxy.blueColor();
+    proxy = proxy.magentaColor();
+    proxy = proxy.cyanColor();
+    proxy = proxy.whiteColor();
+    proxy = proxy.color256Fg(1);
+    proxy = proxy.trueColorFg(1, 2, 3);
+    proxy = proxy.bright();
+    proxy = proxy.onBlack();
+    proxy = proxy.onRed();
+    proxy = proxy.onGreen();
+    proxy = proxy.onYellow();
+    proxy = proxy.onBlue();
+    proxy = proxy.onMagenta();
+    proxy = proxy.onCyan();
+    proxy = proxy.onWhite();
+    proxy = proxy.onColor256(1);
+    proxy = proxy.onTrueColor(1, 2, 3);
+    proxy = proxy.onBright();
+    proxy = proxy.bold();
+    proxy = proxy.dim();
+    proxy = proxy.italic();
+    proxy = proxy.underlined();
+    proxy = proxy.blink();
+    proxy = proxy.blinkFast();
+    proxy = proxy.reverse();
+    proxy = proxy.hidden();
+    proxy = proxy.strikethrough();
+    proxy = proxy.forStdout();
+    const rendered = try proxy.render(allocator);
+    defer allocator.free(rendered);
+    try std.testing.expect(rendered.len > 0);
+}
