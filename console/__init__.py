@@ -2,57 +2,61 @@
 # Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 # SPDX-License-Identifier: MIT
 
-"""Quant1X 终端基础能力。
+"""Quant1X 终端基础能力，API 对齐 console-rs/console 0.16.6。
 
-当前收敛两块能力：
-
-- `console.width`：字符宽度、ANSI 安全的测宽/切片/补白/截断
-- `console.color`：着色开关与色深探测、样式说明符渲染
-
-Python 是语义锚点；表格、进度条等上层能力在各自仓库实现，复用本包。
+Python 是 C++ / Go / Zig 的语义锚点；Rust 侧直接复用 console-rs。
 """
 
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 
-from .color import (
-    ColorChoice,
-    ColorMode,
+from .ansi import AnsiCodeIterator, WithoutAnsi, strip_ansi_codes
+from .emoji import Emoji, wants_emoji
+from .style import (
+    Attribute,
+    Color,
+    Color256,
     Style,
-    apply_ansi_style,
-    color_supported,
-    detect_color_mode,
-    is_tty,
+    StyledObject,
+    TrueColor,
+    colors_enabled,
+    colors_enabled_stderr,
+    set_colors_enabled,
+    set_colors_enabled_stderr,
+    set_true_colors_enabled,
+    set_true_colors_enabled_stderr,
+    style,
+    true_colors_enabled,
+    true_colors_enabled_stderr,
 )
-from .width import (
-    DEFAULT_WIDTH,
-    Width,
-    ansi_segments,
-    ansi_slice,
-    char_width,
-    measure_text_width,
-    pad_and_truncate,
-    str_width,
-    truncate,
-)
+from .width import Alignment, measure_text_width, pad_str, pad_str_with, truncate_str
 
 __all__ = [
-    "DEFAULT_WIDTH",
-    "ColorChoice",
-    "ColorMode",
+    "Alignment",
+    "AnsiCodeIterator",
+    "Attribute",
+    "Color",
+    "Color256",
+    "Emoji",
     "Style",
-    "Width",
-    "ansi_segments",
-    "ansi_slice",
-    "apply_ansi_style",
-    "char_width",
-    "color_supported",
-    "detect_color_mode",
-    "is_tty",
+    "StyledObject",
+    "TrueColor",
+    "WithoutAnsi",
+    "colors_enabled",
+    "colors_enabled_stderr",
     "measure_text_width",
-    "pad_and_truncate",
-    "str_width",
-    "truncate",
+    "pad_str",
+    "pad_str_with",
+    "set_colors_enabled",
+    "set_colors_enabled_stderr",
+    "set_true_colors_enabled",
+    "set_true_colors_enabled_stderr",
+    "strip_ansi_codes",
+    "style",
+    "true_colors_enabled",
+    "true_colors_enabled_stderr",
+    "truncate_str",
+    "wants_emoji",
 ]
 
 

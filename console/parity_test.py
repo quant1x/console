@@ -2,25 +2,22 @@
 # Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 # SPDX-License-Identifier: MIT
 
-"""对拍用例：按 tests/parity_cases.tsv 校验 Python 实现。
-
-语料由 Python spec 生成并提交；Rust 侧 tests/parity.rs 读同一份文件，
-两边输出必须逐字一致。
-"""
+"""对拍：按 console-rs 生成的 tests/parity_cases.tsv 校验 Python spec。"""
 
 import unittest
 from pathlib import Path
 
-from console import Style, measure_text_width, pad_and_truncate, truncate
-from console.color import ColorMode
+from console import (
+    Alignment,
+    Style,
+    measure_text_width,
+    pad_str,
+    strip_ansi_codes,
+    truncate_str,
+)
 
-_CASES = Path(__file__).resolve().parents[1] / "tests" / "parity_cases.tsv"
-_MODES = {
-    "none": ColorMode.NONE,
-    "16": ColorMode.ANSI16,
-    "256": ColorMode.ANSI256,
-    "true": ColorMode.TRUECOLOR,
-}
+_CASES = Path(__file__).resolve().parents[1] / "tests" / "parity_cases_console_rs.tsv"
+_ALIGN = {"l": Alignment.LEFT, "c": Alignment.CENTER, "r": Alignment.RIGHT}
 
 
 def _decode(field: str) -> str:
@@ -30,12 +27,15 @@ def _decode(field: str) -> str:
 def _run(op: str, text: str, a: str, b: str, c: str) -> str:
     if op == "measure":
         return str(measure_text_width(text))
+    if op == "strip":
+        return strip_ansi_codes(text)
     if op == "truncate":
-        return truncate(text, int(a), _decode(b))
+        return truncate_str(text, int(a), _decode(b))
     if op == "pad":
-        return pad_and_truncate(text, int(a), b, c == "1")
+        tail = None if c == "-" else _decode(c)
+        return pad_str(text, int(a), _ALIGN[b], tail)
     if op == "style":
-        return Style(_decode(a)).render(text, _MODES[b])
+        return str(Style.from_dotted_str(_decode(a)).apply_to(text).force_styling(True))
     raise AssertionError(f"未知 op: {op}")
 
 
