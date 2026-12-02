@@ -25,16 +25,14 @@ func decodeCase(t *testing.T, value string) string {
 	return string(raw)
 }
 
-func caseMode(name string) ColorMode {
+func caseAlign(name string) Alignment {
 	switch name {
-	case "none":
-		return ColorNone
-	case "16":
-		return ColorANSI16
-	case "256":
-		return ColorANSI256
+	case "l":
+		return AlignLeft
+	case "c":
+		return AlignCenter
 	default:
-		return ColorTrueColor
+		return AlignRight
 	}
 }
 
@@ -43,33 +41,40 @@ func runCase(t *testing.T, op, text, a, b, c string) string {
 	switch op {
 	case "measure":
 		return strconv.Itoa(MeasureTextWidth(text))
+	case "strip":
+		return StripAnsiCodes(text)
 	case "truncate":
 		width, err := strconv.Atoi(a)
 		if err != nil {
 			t.Fatalf("非法宽度 %q", a)
 		}
-		return TruncateWith(text, width, decodeCase(t, b))
+		return TruncateStr(text, width, decodeCase(t, b))
 	case "pad":
 		width, err := strconv.Atoi(a)
 		if err != nil {
 			t.Fatalf("非法宽度 %q", a)
 		}
-		return PadAndTruncate(text, width, []rune(b)[0], c == "1")
+		var tail *string
+		if c != "-" {
+			value := decodeCase(t, c)
+			tail = &value
+		}
+		return PadStr(text, width, caseAlign(b), tail)
 	case "style":
-		return NewStyle(decodeCase(t, a)).Render(text, caseMode(b))
+		return StyleFromDotted(decodeCase(t, a)).ApplyTo(text).ForceStyling(true).String()
 	default:
 		t.Fatalf("未知 op: %s", op)
 		return ""
 	}
 }
 
-// TestParityCases 读取 Python 与 Rust 共用的对拍语料，要求 Go 输出逐字一致。
+// TestParityCases 读取 console-rs 基准语料。
 func TestParityCases(t *testing.T) {
 	_, file, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("无法定位测试文件")
 	}
-	path := filepath.Join(filepath.Dir(file), "..", "tests", "parity_cases.tsv")
+	path := filepath.Join(filepath.Dir(file), "..", "tests", "parity_cases_console_rs.tsv")
 	data, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("读取对拍语料: %v", err)
