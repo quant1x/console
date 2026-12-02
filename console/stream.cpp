@@ -23,13 +23,12 @@ Choice choice_of(std::ostream &os) {
 }
 
 bool stream_enabled(std::ostream &os) {
-    switch (choice_of(os)) {
-    case Choice::always:
+    const Choice choice = choice_of(os);
+    if (choice == Choice::always) {
         return true;
-    case Choice::never:
+    }
+    if (choice == Choice::never) {
         return false;
-    case Choice::auto_detect:
-        break;
     }
     if (&os == &std::cout) {
         return colors_enabled();

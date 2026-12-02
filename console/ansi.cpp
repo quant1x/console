@@ -124,11 +124,7 @@ std::optional<std::size_t> dfa_end(std::string_view text, std::size_t start) {
 }
 
 std::size_t consume_osc(std::string_view text, std::size_t start) {
-    std::size_t end = start + 1;
-    if (start + 1 >= text.size() || text[start + 1] != ']') {
-        return end;
-    }
-    end = start + 2;
+    std::size_t end = start + 2;
     for (std::size_t i = start + 2; i < text.size(); ++i) {
         end = i + 1;
         if (text[i] == '\x1b') {
@@ -144,11 +140,7 @@ std::size_t consume_osc(std::string_view text, std::size_t start) {
 }
 
 std::size_t consume_dcs(std::string_view text, std::size_t start) {
-    std::size_t end = start + 1;
-    if (start + 1 >= text.size() || text[start + 1] != 'P') {
-        return end;
-    }
-    end = start + 2;
+    std::size_t end = start + 2;
     for (std::size_t i = start + 2; i < text.size(); ++i) {
         end = i + 1;
         if (text[i] == '\x1b') {

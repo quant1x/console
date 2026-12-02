@@ -4,6 +4,7 @@
 // console 的 C++ 用例：console-rs 契约 + 共享对拍语料。
 
 #include <cstdint>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <optional>
@@ -21,6 +22,22 @@
 namespace {
 
 int g_failures = 0;
+
+void set_env(const char *name, const char *value) {
+#if defined(_WIN32)
+    _putenv_s(name, value);
+#else
+    setenv(name, value, 1);
+#endif
+}
+
+void unset_env(const char *name) {
+#if defined(_WIN32)
+    _putenv_s(name, "");
+#else
+    unsetenv(name);
+#endif
+}
 
 #define CHECK(condition)                                                                             \
     do {                                                                                             \
@@ -191,6 +208,15 @@ void test_style() {
         {"on_#zzzzzz", "x"},
         {"#12345", "x"},
         {"on_300", "x"},
+        {"on_#", "x"},
+        {"#0g0000", "x"},
+        {"on_", "x"}, {"#zz0000", "x"}, {"#00zz00", "x"}, {"#0000zz", "x"}, {"12x", "x"}, {"on_12x", "x"}, {"-1", "x"}, {"on_-1", "x"}, {"300", "x"},
+        {"red.", "[31mx[0m"},
+        {".", "x"},
+        {"italic.bold", "[1m[3mx[0m"},
+        {"blink.bold", "[1m[5mx[0m"},
+        {"reverse.bold", "[1m[7mx[0m"},
+        {"hidden.bold", "[1m[8mx[0m"},
     };
     for (const auto &[spec, want] : dotted) {
         CHECK(Style::from_dotted_str(spec).apply_to("x").force_styling(true).str() == want);
@@ -210,6 +236,8 @@ void test_width() {
     CHECK(measure_text_width("👨\u200d👩\u200d👧") == 2);
     CHECK(measure_text_width("\x1b]0;t\x07text") == 4);
     CHECK(measure_text_width("\xFF") == 1);
+    CHECK(measure_text_width("\xED\xA0\x80") == 1);
+    CHECK(measure_text_width("\xF4\x90\x80\x80") == 1);
     CHECK(measure_text_width("\xE4\xB8") == 2);
     CHECK(measure_text_width("\xE4\x41\x41") == 3);
 
@@ -235,11 +263,15 @@ void test_width() {
 
 void test_emoji() {
     using namespace console;
-    const auto text = Emoji("🚀", "->").str();
-    CHECK(text == "🚀" || text == "->");
+    set_env("WT_SESSION", "1");
+    const auto with_terminal = Emoji("🚀", "->").str();
+    CHECK(with_terminal == "🚀" || with_terminal == "->");
+    unset_env("WT_SESSION");
+    const auto without_terminal = Emoji("🚀", "->").str();
+    CHECK(without_terminal == "🚀" || without_terminal == "->");
     std::ostringstream os;
     os << Emoji("🚀", "->");
-    CHECK(os.str() == text);
+    CHECK(os.str() == without_terminal);
 }
 
 void test_stream() {
@@ -294,12 +326,104 @@ void test_stream() {
     stream::style(named, "nope");
     CHECK(named.str() == Style::from_dotted_str("green.bold").codes());
 
+    (void)stream::is_colorized(std::cout);
+    (void)stream::is_colorized(std::cerr);
+    (void)stream::is_colorized(std::clog);
+
     std::ostringstream off;
     stream::nocolorize(off);
     CHECK(!stream::is_colorized(off));
     stream::red(off);
     stream::reset(off);
     CHECK(off.str().empty());
+}
+
+void test_env_defaults() {
+    using namespace console;
+    unset_env("NO_COLOR");
+    unset_env("TERM");
+    unset_env("CLICOLOR");
+    unset_env("CLICOLOR_FORCE");
+    unset_env("COLORTERM");
+
+    CHECK(!detail::default_colors_enabled(false));
+    CHECK(detail::default_colors_enabled(true));
+    set_env("CLICOLOR", "0");
+    CHECK(!detail::default_colors_enabled(true));
+    set_env("CLICOLOR", "1");
+    CHECK(detail::default_colors_enabled(true));
+    unset_env("CLICOLOR");
+    set_env("CLICOLOR_FORCE", "1");
+    CHECK(detail::default_colors_enabled(false));
+    set_env("CLICOLOR_FORCE", "0");
+    CHECK(!detail::default_colors_enabled(false));
+    unset_env("CLICOLOR_FORCE");
+    set_env("NO_COLOR", "1");
+    CHECK(!detail::color_terminal(true));
+    unset_env("NO_COLOR");
+    set_env("TERM", "dumb");
+    CHECK(!detail::color_terminal(true));
+    set_env("TERM", "xterm");
+    CHECK(detail::color_terminal(true));
+    unset_env("TERM");
+    CHECK(detail::color_terminal(true));
+    CHECK(!detail::color_terminal(false));
+
+    CHECK(!detail::default_true_colors(false));
+    set_env("COLORTERM", "truecolor");
+    CHECK(detail::default_true_colors(true));
+    set_env("COLORTERM", "24bit");
+    CHECK(detail::default_true_colors(true));
+    set_env("COLORTERM", "kitty");
+    CHECK(!detail::default_true_colors(true));
+    CHECK(!detail::default_true_colors(true));
+    unset_env("COLORTERM");
+    CHECK(!detail::default_true_colors(true));
+
+    detail::reset_color_cache();
+    (void)colors_enabled();
+    (void)colors_enabled_stderr();
+    (void)true_colors_enabled();
+    (void)true_colors_enabled_stderr();
+    set_true_colors_enabled(true);
+    CHECK(true_colors_enabled());
+    set_true_colors_enabled_stderr(true);
+    CHECK(true_colors_enabled_stderr());
+    set_true_colors_enabled(false);
+    set_true_colors_enabled_stderr(false);
+    CHECK(!true_colors_enabled());
+    CHECK(!true_colors_enabled_stderr());
+}
+
+void test_styled_object_edges() {
+    using namespace console;
+    const auto styled = Style().red().apply_to("x").force_styling(true);
+    CHECK(styled.for_stderr().str() == "[31mx[0m");
+    CHECK(styled.for_stdout().str() == "[31mx[0m");
+}
+
+void test_ansi_edges() {
+    using namespace console;
+    const std::vector<std::string> inputs = {
+        "(B", ")", "((", "(", "#8", "?25h", "[;", "[0;",
+        "[0;1;2;3;4;5m", "[9m", "(0m", "[38;5;196m", "", "[0x",
+        "[0(", "(0;", "[0[", "" "0", "[00000m", "[99999m", "(9",
+        "(09", "(00", "" "9", "R", "Z", "c", "q", "r", "y",
+        "=", ">", "<", "f", "n", "A", "P", "[(", "(;",
+        "[;", "[0;", "[00;", "[000;", "[0000;", "[0;0;", "(['",
+        "[[", "/", ":", ";", "[0;;", "[0;0", "Â" "31m", "[0;m",
+    };
+    for (const std::string &input : {"\x1bPx\x1bY", "\x1b]abc", "\x1bPabc", "\x1b]a\x1bX", "\x9B" "31m", "\x9B[", "\x1b[\x9B", "\x1b[\x1bX", "\x1b]a\x1b", "\x1b[A", "\x1b[0000A"}) {
+        (void)strip_ansi_codes(input);
+        (void)measure_text_width(input);
+    }
+    for (const auto &input : inputs) {
+        (void)strip_ansi_codes(input);
+        (void)measure_text_width(input);
+        AnsiCodeIterator iterator(input);
+        while (iterator.next().has_value()) {
+        }
+    }
 }
 
 void test_parity(const std::string &path) {
@@ -356,6 +480,9 @@ int main(int argc, char **argv) {
     test_width();
     test_emoji();
     test_stream();
+    test_env_defaults();
+    test_styled_object_edges();
+    test_ansi_edges();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {

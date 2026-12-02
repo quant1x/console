@@ -13,7 +13,7 @@ Quant1X 的终端基础能力库：**console-rs/console 0.16.6 的 Python / C++ 
 | Rust | 已对齐：`quant1x-console` 薄封装 `console 0.16.6` |
 | Python | 已对齐：`style` / `width` / `ansi` / `emoji` 工具层 |
 | Go | 已对齐：`style` / `width` / `ansi` / `emoji`，语句覆盖 100% |
-| C++ | API 已迁移到 console-rs 契约，覆盖率补齐中 |
+| C++ | 已对齐 console-rs 契约，行/分支/函数 100% |
 | Zig | 仍是旧的颜色/宽度 API，下一步迁移 |
 
 Phase 1a 的工具层覆盖：`Style` / `Color` / `Attribute` / `StyledObject`、颜色开关

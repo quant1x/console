@@ -31,8 +31,8 @@ bool is_terminal_fd(int fd) {
 #endif
 }
 
-bool color_terminal(int fd) {
-    if (!is_terminal_fd(fd)) {
+bool color_terminal_impl(bool tty) {
+    if (!tty) {
         return false;
     }
     if (std::getenv("NO_COLOR") != nullptr) {
@@ -42,16 +42,16 @@ bool color_terminal(int fd) {
     return term == nullptr || std::string_view(term) != "dumb";
 }
 
-bool default_colors_enabled(int fd) {
+bool default_colors_enabled_impl(bool tty) {
     const char *clicolor = std::getenv("CLICOLOR");
     const bool  normal   = clicolor == nullptr || std::string_view(clicolor) != "0";
     const char *force    = std::getenv("CLICOLOR_FORCE");
-    const bool  forced   = force != nullptr && *force != '\0' && std::string_view(force) != "0";
-    return (color_terminal(fd) && normal) || forced;
+    const bool  forced   = force != nullptr && std::string_view(force) != "0";
+    return (color_terminal_impl(tty) && normal) || forced;
 }
 
-bool default_true_colors(int fd) {
-    if (!color_terminal(fd)) {
+bool default_true_colors_impl(bool tty) {
+    if (!color_terminal_impl(tty)) {
         return false;
     }
     const char *term = std::getenv("COLORTERM");
@@ -380,28 +380,28 @@ StyledObject style(std::string value) {
 
 bool colors_enabled() {
     if (!g_stdout_colors.has_value()) {
-        g_stdout_colors = default_colors_enabled(1);
+        g_stdout_colors = default_colors_enabled_impl(is_terminal_fd(1));
     }
     return *g_stdout_colors;
 }
 
 bool colors_enabled_stderr() {
     if (!g_stderr_colors.has_value()) {
-        g_stderr_colors = default_colors_enabled(2);
+        g_stderr_colors = default_colors_enabled_impl(is_terminal_fd(2));
     }
     return *g_stderr_colors;
 }
 
 bool true_colors_enabled() {
     if (!g_stdout_true.has_value()) {
-        g_stdout_true = default_true_colors(1);
+        g_stdout_true = default_true_colors_impl(is_terminal_fd(1));
     }
     return *g_stdout_true;
 }
 
 bool true_colors_enabled_stderr() {
     if (!g_stderr_true.has_value()) {
-        g_stderr_true = default_true_colors(2);
+        g_stderr_true = default_true_colors_impl(is_terminal_fd(2));
     }
     return *g_stderr_true;
 }
@@ -410,5 +410,28 @@ void set_colors_enabled(bool value) { g_stdout_colors = value; }
 void set_colors_enabled_stderr(bool value) { g_stderr_colors = value; }
 void set_true_colors_enabled(bool value) { g_stdout_true = value; }
 void set_true_colors_enabled_stderr(bool value) { g_stderr_true = value; }
+
+namespace detail {
+
+bool color_terminal(bool tty) {
+    return color_terminal_impl(tty);
+}
+
+bool default_colors_enabled(bool tty) {
+    return default_colors_enabled_impl(tty);
+}
+
+bool default_true_colors(bool tty) {
+    return default_true_colors_impl(tty);
+}
+
+void reset_color_cache() {
+    g_stdout_colors.reset();
+    g_stderr_colors.reset();
+    g_stdout_true.reset();
+    g_stderr_true.reset();
+}
+
+} // namespace detail
 
 } // namespace console

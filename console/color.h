@@ -161,6 +161,13 @@ void set_colors_enabled_stderr(bool value);
 void set_true_colors_enabled(bool value);
 void set_true_colors_enabled_stderr(bool value);
 
+namespace detail {
+bool color_terminal(bool tty);
+bool default_colors_enabled(bool tty);
+bool default_true_colors(bool tty);
+void reset_color_cache();
+} // namespace detail
+
 } // namespace console
 
 #endif // CONSOLE_COLOR_H

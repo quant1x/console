@@ -39,9 +39,6 @@ int char_width(char32_t cp) {
 
 // 解一个码点并返回消耗的字节数；非法字节按 U+FFFD 计。
 char32_t next_codepoint(std::string_view text, std::size_t &index) {
-    if (index >= text.size()) {
-        return 0;
-    }
     const auto lead = static_cast<unsigned char>(text[index]);
     std::size_t length = 1;
     char32_t    cp     = 0xFFFD;
@@ -113,9 +110,6 @@ std::size_t cut_index(std::string_view text, int budget) {
         }
         columns += cluster_width;
         cluster_start = start;
-    }
-    if (columns + str_width(text.substr(cluster_start)) <= budget) {
-        return text.size();
     }
     return cluster_start;
 }
