@@ -29,6 +29,7 @@ from .style import (
     true_colors_enabled,
     true_colors_enabled_stderr,
 )
+from .term import Term, TermFamily, TermFeatures, TermTarget, is_dumb, user_attended, user_attended_stderr
 from .width import Alignment, measure_text_width, pad_str, pad_str_with, truncate_str
 
 __all__ = [
@@ -40,6 +41,10 @@ __all__ = [
     "Emoji",
     "Style",
     "StyledObject",
+    "Term",
+    "TermFamily",
+    "TermFeatures",
+    "TermTarget",
     "TrueColor",
     "WithoutAnsi",
     "colors_enabled",
@@ -47,6 +52,7 @@ __all__ = [
     "measure_text_width",
     "pad_str",
     "pad_str_with",
+    "is_dumb",
     "set_colors_enabled",
     "set_colors_enabled_stderr",
     "set_true_colors_enabled",
@@ -56,6 +62,8 @@ __all__ = [
     "true_colors_enabled",
     "true_colors_enabled_stderr",
     "truncate_str",
+    "user_attended",
+    "user_attended_stderr",
     "wants_emoji",
 ]
 
