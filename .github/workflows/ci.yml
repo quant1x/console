@@ -1,0 +1,95 @@
+# Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
+# SPDX-License-Identifier: MIT
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 安装依赖
+        run: python -m pip install --upgrade pip pytest coverage ruff && python -m pip install -e .
+      - name: 风格检查
+        run: python -m ruff check console tests scripts
+      - name: 格式检查
+        run: python -m ruff format --check console scripts
+      - name: 测试与覆盖率（fail_under=100）
+        run: python -m coverage run -m pytest -q console && python -m coverage report
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装组件
+        run: rustup component add rustfmt clippy
+      - name: 格式检查
+        run: cargo fmt --check
+      - name: 静态检查
+        run: cargo clippy --all-targets -- -D warnings
+      - name: 测试
+        run: cargo test --all-targets
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: 格式检查
+        run: test -z "$(gofmt -l console)"
+      - name: 静态检查
+        run: go vet ./...
+      - name: 测试（语句覆盖 100%）
+        run: |
+          go test ./console -coverprofile=cover.out
+          go tool cover -func=cover.out | tail -1 | grep -q "100.0%"
+
+  cpp:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 配置
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+      - name: 构建
+        run: cmake --build build --config Debug
+      - name: 测试
+        run: ctest --test-dir build -C Debug --output-on-failure
+
+  zig:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
+      - name: 测试
+        run: zig build test
+
+  zig-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: "0.17.1"
+      - name: 安装 gdb 与 binutils
+        run: sudo apt-get update && sudo apt-get install -y gdb binutils
+      - name: 行覆盖（未覆盖时脚本以非零退出）
+        run: sh scripts/zig_coverage.sh
