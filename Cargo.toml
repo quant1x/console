@@ -8,6 +8,8 @@ license = "MIT"
 repository = "https://github.com/quant1x/console"
 keywords = ["terminal", "ansi", "color", "unicode-width", "cjk"]
 categories = ["command-line-interface"]
+# 只打包薄封装本身，避免把 Python / Go / Zig / C++ 源码带进 crate。
+include = ["/lib.rs", "/LICENSE", "/README.md"]
 
 # Python 包与 Rust crate 共用 console/ 目录；Rust 侧薄封装 console-rs，
 # 其余语言按 Python spec 对齐。
