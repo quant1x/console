@@ -1,0 +1,18 @@
+*.bat text working-tree-encoding=GBK eol=crlf
+*.py text eol=lf
+*.go text eol=lf
+*.rs text eol=lf
+*.java text eol=lf
+*.ps1 text eol=lf
+*.json text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.cmake text eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.proto text eol=lf
+*.zig text eol=lf
+*.csv text eol=lf
+.githooks/* text eol=lf
