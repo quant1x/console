@@ -14,6 +14,7 @@ from typing import IO, Any
 from . import key as key_mod
 from .emoji import wants_emoji
 from .style import Style
+from .width import _char_width
 
 __all__ = [
     "Term",
@@ -249,6 +250,35 @@ class Term:
         if self._reader is None:
             raise OSError("终端未提供输入流")
         return key_mod.read_line(self._reader)
+
+    def read_line_initial_text(self, initial: str) -> str:
+        """带初始文本读取一行，返回初始文本之后新输入的文本。
+
+        初始文本不可退格删除；非终端直接返回空串，与 console-rs 一致。
+        """
+        if not self._is_term:
+            return ""
+        self.write_str(initial)
+        chars = list(initial)
+        prefix_len = len(chars)
+        while True:
+            try:
+                key = self.read_key()
+            except EOFError:
+                break
+            if key.kind is key_mod.KeyKind.BACKSPACE:
+                if prefix_len < len(chars):
+                    self.clear_chars(_char_width(chars.pop()))
+                self.flush()
+            elif key.kind is key_mod.KeyKind.CHAR:
+                char = key.char or ""
+                chars.append(char)
+                self.write_str(char)
+                self.flush()
+            elif key.kind is key_mod.KeyKind.ENTER:
+                self.write_str(f"\n{initial}")
+                return "".join(chars[prefix_len:])
+        return "".join(chars[prefix_len:])
 
     def read_secure_line(self) -> str:
         """无回显读取一行。"""

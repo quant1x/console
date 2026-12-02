@@ -40,11 +40,56 @@ pub fn readChar(reader: *std.Io.Reader) !u8 {
     return buffer[0];
 }
 
+fn csiKey(ch: u8) KeyKind {
+    return switch (ch) {
+        'A' => .arrow_up,
+        'B' => .arrow_down,
+        'C' => .arrow_right,
+        'D' => .arrow_left,
+        'H' => .home,
+        'F' => .end,
+        'Z' => .back_tab,
+        else => .unknown,
+    };
+}
+
+fn csiTildeKey(params: []const u8) KeyKind {
+    if (std.mem.eql(u8, params, "1") or std.mem.eql(u8, params, "7")) return .home;
+    if (std.mem.eql(u8, params, "4") or std.mem.eql(u8, params, "8")) return .end;
+    if (std.mem.eql(u8, params, "2")) return .insert;
+    if (std.mem.eql(u8, params, "3")) return .del;
+    if (std.mem.eql(u8, params, "5")) return .page_up;
+    if (std.mem.eql(u8, params, "6")) return .page_down;
+    return .unknown;
+}
+
+fn readEscape(reader: *std.Io.Reader) Key {
+    const prefix = readChar(reader) catch return .{ .kind = .escape };
+    if (prefix == 'O') {
+        const final = readChar(reader) catch return .{ .kind = .unknown };
+        return .{ .kind = csiKey(final) };
+    }
+    if (prefix != '[') return .{ .kind = .unknown };
+    var params: [32]u8 = undefined;
+    var len: usize = 0;
+    while (true) {
+        const ch = readChar(reader) catch return .{ .kind = .unknown };
+        if ((ch >= 'A' and ch <= 'Z') or (ch >= 'a' and ch <= 'z') or ch == '~') {
+            if (ch == '~') return .{ .kind = csiTildeKey(params[0..len]) };
+            return .{ .kind = csiKey(ch) };
+        }
+        if (len < params.len) {
+            params[len] = ch;
+            len += 1;
+        }
+    }
+}
+
 pub fn readKey(reader: *std.Io.Reader) !Key {
     const value = try readChar(reader);
+    if (value == 0x1B) return readEscape(reader);
     return switch (value) {
         '\r', '\n' => .{ .kind = .enter },
-        0x1B => .{ .kind = .escape },
         0x7F, 0x08 => .{ .kind = .backspace },
         '\t' => .{ .kind = .tab },
         0x03 => .{ .kind = .ctrl_c },

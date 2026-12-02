@@ -23,7 +23,8 @@ fn findRange(cp: u21) uw.Range {
     return uw.widths[@min(lo, uw.widths.len - 1)];
 }
 
-fn charWidth(cp: u21) usize {
+/// 单个码点的显示列宽。
+pub fn charWidth(cp: u21) usize {
     return findRange(cp).width;
 }
 

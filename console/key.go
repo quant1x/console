@@ -55,7 +55,57 @@ func ReadChar(reader *bufio.Reader) (rune, error) {
 	return readRune(reader)
 }
 
-// ReadKey 读取一个按键（单字符级别）。
+var csiKeys = map[rune]KeyKind{
+	'A': KeyArrowUp, 'B': KeyArrowDown, 'C': KeyArrowRight, 'D': KeyArrowLeft,
+	'H': KeyHome, 'F': KeyEnd, 'Z': KeyBackTab,
+}
+
+var csiTildeKeys = map[string]KeyKind{
+	"1": KeyHome, "7": KeyHome, "4": KeyEnd, "8": KeyEnd,
+	"2": KeyInsert, "3": KeyDel, "5": KeyPageUp, "6": KeyPageDown,
+}
+
+func readEscape(reader *bufio.Reader) Key {
+	prefix, err := readRune(reader)
+	if err != nil {
+		return Key{Kind: KeyEscape}
+	}
+	if prefix == 'O' {
+		final, err := readRune(reader)
+		if err != nil {
+			return Key{Kind: KeyUnknown}
+		}
+		if kind, ok := csiKeys[final]; ok {
+			return Key{Kind: kind}
+		}
+		return Key{Kind: KeyUnknown}
+	}
+	if prefix != '[' {
+		return Key{Kind: KeyUnknown}
+	}
+	params := ""
+	for {
+		ch, err := readRune(reader)
+		if err != nil {
+			return Key{Kind: KeyUnknown}
+		}
+		if (ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || ch == '~' {
+			if ch == '~' {
+				if kind, ok := csiTildeKeys[params]; ok {
+					return Key{Kind: kind}
+				}
+				return Key{Kind: KeyUnknown}
+			}
+			if kind, ok := csiKeys[ch]; ok {
+				return Key{Kind: kind}
+			}
+			return Key{Kind: KeyUnknown}
+		}
+		params += string(ch)
+	}
+}
+
+// ReadKey 读取一个按键；ESC 序列解析为方向键等。
 func ReadKey(reader *bufio.Reader) (Key, error) {
 	value, err := readRune(reader)
 	if err != nil {
@@ -65,7 +115,7 @@ func ReadKey(reader *bufio.Reader) (Key, error) {
 	case '\r', '\n':
 		return Key{Kind: KeyEnter}, nil
 	case 0x1b:
-		return Key{Kind: KeyEscape}, nil
+		return readEscape(reader), nil
 	case 0x7f, '\b':
 		return Key{Kind: KeyBackspace}, nil
 	case '\t':

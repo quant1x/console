@@ -567,6 +567,27 @@ void test_key() {
         const auto key = read_key(input);
         CHECK(key.has_value() && key->kind == kind);
     }
+    const std::vector<std::pair<std::string, KeyKind>> sequences = {
+        {"\x1b[A", KeyKind::ArrowUp},   {"\x1b[B", KeyKind::ArrowDown},
+        {"\x1b[C", KeyKind::ArrowRight}, {"\x1b[D", KeyKind::ArrowLeft},
+        {"\x1b[H", KeyKind::Home},      {"\x1b[F", KeyKind::End},
+        {"\x1b[Z", KeyKind::BackTab},   {"\x1b[a", KeyKind::Unknown},
+        {"\x1b[Q", KeyKind::Unknown},   {"\x1b[1~", KeyKind::Home},
+        {"\x1b[7~", KeyKind::Home},     {"\x1b[4~", KeyKind::End},
+        {"\x1b[8~", KeyKind::End},      {"\x1b[2~", KeyKind::Insert},
+        {"\x1b[3~", KeyKind::Del},      {"\x1b[5~", KeyKind::PageUp},
+        {"\x1b[6~", KeyKind::PageDown}, {"\x1b[99~", KeyKind::Unknown},
+        {"\x1b[!A", KeyKind::ArrowUp},  {"\x1b[!", KeyKind::Unknown},
+        {"\x1b[[", KeyKind::Unknown},   {"\x1b[{", KeyKind::Unknown},
+        {"\x1b[", KeyKind::Unknown},    {"\x1bOA", KeyKind::ArrowUp},
+        {"\x1bOX", KeyKind::Unknown},   {"\x1bO", KeyKind::Unknown},
+        {"\x1bX", KeyKind::Unknown},    {"\x1b", KeyKind::Escape},
+    };
+    for (const auto &[raw, kind] : sequences) {
+        std::istringstream input(raw);
+        const auto key = read_key(input);
+        CHECK(key.has_value() && key->kind == kind);
+    }
     {
         std::istringstream input("A");
         const auto key = read_key(input);
@@ -646,6 +667,52 @@ void test_parity(const std::string &path) {
 
 } // namespace
 
+void test_line_edit() {
+    using namespace console;
+    detail::set_terminal_for_test(true);
+    {
+        const std::string keys = std::string("c") + std::string(1, char(127)) + std::string(1, char(13));
+        std::istringstream input(keys);
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.is_term());
+        CHECK(term.read_line_initial_text("ab") == "");
+        CHECK(output.str() == "abc\x1b[1D\x1b[0K\nab");
+    }
+    {
+        std::istringstream input(std::string("x") + std::string(1, char(13)) + "y");
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("") == "x");
+    }
+    {
+        std::istringstream input(std::string(1, char(127)) + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("ab") == "");
+    }
+    {
+        std::istringstream input(std::string("\x1b[A") + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("q") == "");
+    }
+    {
+        std::istringstream input("");
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("ab") == "");
+    }
+    detail::set_terminal_for_test(std::nullopt);
+    {
+        std::istringstream input(std::string("x") + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("a") == "");
+        CHECK(output.str().empty());
+    }
+}
+
 int main(int argc, char **argv) {
     test_ansi();
     test_style();
@@ -657,6 +724,7 @@ int main(int argc, char **argv) {
     test_ansi_edges();
     test_term();
     test_key();
+    test_line_edit();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {

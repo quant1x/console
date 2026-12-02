@@ -32,6 +32,9 @@ bool is_terminal_fd(int fd) {
     if (g_terminal_override.has_value()) {
         return *g_terminal_override;
     }
+    if (fd < 0) {
+        return false;
+    }
 #if defined(_WIN32)
     return _isatty(fd) != 0;
 #else
@@ -134,7 +137,7 @@ Term::Term(std::ostream &writer, bool buffered, TermTarget target, int fd, Style
     , target_(target)
     , fd_(fd)
     , style_(std::move(style)) {
-    is_tty_ = fd_ >= 0 && detail::is_terminal_fd(fd_);
+    is_tty_ = detail::is_terminal_fd(fd_);
 }
 
 Term Term::stdout_term() {
@@ -299,6 +302,40 @@ std::string Term::read_line() {
         return {};
     }
     return console::read_line(*reader_);
+}
+
+std::string Term::read_line_initial_text(std::string_view initial) {
+    if (!is_tty_) {
+        return {};
+    }
+    write_str(initial);
+    std::string       chars(initial);
+    const std::size_t prefix_len = chars.size();
+    while (true) {
+        const std::optional<Key> key = read_key();
+        if (!key.has_value()) {
+            return chars.substr(prefix_len);
+        }
+        switch (key->kind) {
+        case KeyKind::Backspace:
+            if (chars.size() > prefix_len) {
+                chars.pop_back();
+                clear_chars(1);
+            }
+            flush();
+            break;
+        case KeyKind::Char:
+            chars.push_back(key->ch);
+            write_str(std::string(1, key->ch));
+            flush();
+            break;
+        case KeyKind::Enter:
+            write_str("\n" + std::string(initial));
+            return chars.substr(prefix_len);
+        default:
+            break;
+        }
+    }
 }
 
 bool is_dumb() {

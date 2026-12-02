@@ -315,9 +315,9 @@ test "key basics" {
         try std.testing.expectError(error.EndOfStream, keymod.readChar(&reader));
     }
     const cases = [_]struct { []const u8, keymod.KeyKind }{
-        .{ &[_]u8{13}, .enter }, .{ &[_]u8{10}, .enter }, .{ &[_]u8{27}, .escape },
-        .{ &[_]u8{127}, .backspace }, .{ &[_]u8{8}, .backspace },
-        .{ &[_]u8{9}, .tab }, .{ &[_]u8{3}, .ctrl_c }, .{ &[_]u8{1}, .unknown },
+        .{ &[_]u8{13}, .enter },      .{ &[_]u8{10}, .enter },    .{ &[_]u8{27}, .escape },
+        .{ &[_]u8{127}, .backspace }, .{ &[_]u8{8}, .backspace }, .{ &[_]u8{9}, .tab },
+        .{ &[_]u8{3}, .ctrl_c },      .{ &[_]u8{1}, .unknown },
     };
     for (cases) |case| {
         var reader = std.Io.Reader.fixed(case[0]);
@@ -329,6 +329,24 @@ test "key basics" {
         try std.testing.expectEqual(keymod.KeyKind.char, key.kind);
         try std.testing.expectEqual(@as(u8, 'A'), key.ch);
         try std.testing.expectError(error.EndOfStream, keymod.readKey(&reader));
+    }
+    const sequences = [_]struct { []const u8, keymod.KeyKind }{
+        .{ "[A", .arrow_up },   .{ "[B", .arrow_down }, .{ "[C", .arrow_right },
+        .{ "[D", .arrow_left }, .{ "[H", .home },       .{ "[F", .end },
+        .{ "[Z", .back_tab },   .{ "[a", .unknown },    .{ "[Q", .unknown },
+        .{ "[1~", .home },      .{ "[7~", .home },      .{ "[4~", .end },
+        .{ "[8~", .end },       .{ "[2~", .insert },    .{ "[3~", .del },
+        .{ "[5~", .page_up },   .{ "[6~", .page_down }, .{ "[99~", .unknown },
+        .{ "[!A", .arrow_up },  .{ "[!", .unknown },    .{ "[[", .unknown },
+        .{ "[{", .unknown },    .{ "[", .unknown },     .{ "OA", .arrow_up },
+        .{ "OX", .unknown },    .{ "O", .unknown },     .{ "X", .unknown },
+    };
+    for (sequences) |entry| {
+        var buffer: [64]u8 = undefined;
+        buffer[0] = 0x1B;
+        @memcpy(buffer[1..][0..entry[0].len], entry[0]);
+        var reader = std.Io.Reader.fixed(buffer[0 .. 1 + entry[0].len]);
+        try std.testing.expectEqual(entry[1], (try keymod.readKey(&reader)).kind);
     }
     {
         var reader = std.Io.Reader.fixed("abc" ++ [_]u8{10} ++ "rest");
@@ -375,4 +393,103 @@ fn readLineOom(allocator: std.mem.Allocator) !void {
 
 test "key readLine unwinds on oom" {
     try std.testing.checkAllAllocationFailures(std.testing.allocator, readLineOom, .{});
+}
+
+test "line edit" {
+    const allocator = std.testing.allocator;
+    termmod.setTerminalForTest(true);
+    defer termmod.setTerminalForTest(null);
+
+    {
+        var keys = [_]u8{ 'c', 127, 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "ab");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+        try std.testing.expectEqualStrings("abc\x1b[1D\x1b[0K\nab", output.written());
+    }
+    {
+        var keys = [_]u8{ 'x', 13, 'y' };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("x", typed);
+    }
+    {
+        var keys = [_]u8{ 127, 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "ab");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+    }
+    {
+        var keys = [_]u8{ 27, '[', 'A', 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "q");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+    }
+    {
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed("");
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "ab");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+    }
+    {
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, null);
+        defer term.deinit();
+        try std.testing.expectError(error.NoReader, term.readLineInitialText(allocator, ""));
+    }
+    {
+        var keys = [_]u8{ 'x', 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        term.is_tty = false;
+        const typed = try term.readLineInitialText(allocator, "a");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+        try std.testing.expect(output.written().len == 0);
+    }
+}
+
+fn lineEditOom(allocator: std.mem.Allocator) !void {
+    var keys = [_]u8{ 'c', 13 };
+    var input = std.Io.Reader.fixed(&keys);
+    var buffer: [64]u8 = undefined;
+    var writer = std.Io.Writer.fixed(&buffer);
+    var term = termmod.Term.init(allocator, &writer, false, .read_write_pair, 1, &input);
+    defer term.deinit();
+    const typed = try term.readLineInitialText(allocator, "");
+    allocator.free(typed);
+}
+
+test "line edit unwinds on oom" {
+    termmod.setTerminalForTest(true);
+    defer termmod.setTerminalForTest(null);
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, lineEditOom, .{});
 }

@@ -283,3 +283,69 @@ func TestPlatformHelpers(t *testing.T) {
 		t.Fatal("isDumbFor 显式值")
 	}
 }
+
+func TestTermReadLineInitialText(t *testing.T) {
+	writer := &fakeWriter{}
+	term := newTerm(writer, strings.NewReader("c\x7f\r"), false, targetReadWritePair, nil, true)
+	got, err := term.ReadLineInitialText("ab")
+	if err != nil || got != "" {
+		t.Fatalf("got=%q err=%v", got, err)
+	}
+	if writer.data.String() != "abc\x1b[1D\x1b[0K\nab" {
+		t.Fatalf("data = %q", writer.data.String())
+	}
+
+	writer = &fakeWriter{}
+	term = newTerm(writer, strings.NewReader("x\ry"), false, targetReadWritePair, nil, true)
+	if got, err = term.ReadLineInitialText(""); err != nil || got != "x" {
+		t.Fatalf("suffix = %q, %v", got, err)
+	}
+
+	writer = &fakeWriter{}
+	term = newTerm(writer, strings.NewReader("x"), false, targetReadWritePair, nil, true)
+	if got, err = term.ReadLineInitialText("a"); err != nil || got != "x" {
+		t.Fatalf("eof = %q, %v", got, err)
+	}
+
+	writer = &fakeWriter{}
+	term = newTerm(writer, strings.NewReader("\x7f\r"), false, targetReadWritePair, nil, true)
+	if got, err = term.ReadLineInitialText("ab"); err != nil || got != "" {
+		t.Fatalf("prefix backspace = %q, %v", got, err)
+	}
+
+	writer = &fakeWriter{}
+	term = newTerm(writer, strings.NewReader("\x1b[A\r"), false, targetReadWritePair, nil, true)
+	if got, err = term.ReadLineInitialText("q"); err != nil || got != "" {
+		t.Fatalf("ignored keys = %q, %v", got, err)
+	}
+
+	plain := newTerm(&fakeWriter{}, strings.NewReader("x\r"), false, targetReadWritePair, nil, false)
+	if got, err = plain.ReadLineInitialText("a"); err != nil || got != "" {
+		t.Fatalf("non tty = %q, %v", got, err)
+	}
+
+	bare := newTerm(&fakeWriter{}, nil, false, targetReadWritePair, nil, true)
+	if _, err = bare.ReadLineInitialText(""); err == nil {
+		t.Fatal("无 reader 应返回错误")
+	}
+
+	broken := newTerm(&fakeWriter{}, errReader{}, false, targetReadWritePair, nil, true)
+	if _, err = broken.ReadLineInitialText(""); err == nil {
+		t.Fatal("读取错误应返回")
+	}
+
+	for _, failAt := range []int{1, 2, 3, 4} {
+		w := &failingWriter{failAt: failAt}
+		tt := newTerm(w, strings.NewReader("c\x7f\r"), false, targetReadWritePair, nil, true)
+		if _, err = tt.ReadLineInitialText(""); err == nil {
+			t.Fatalf("failAt=%d 应返回写入错误", failAt)
+		}
+	}
+
+	for _, src := range []string{"c\r", "\x7f\r"} {
+		tt := newTerm(&failingFlusher{}, strings.NewReader(src), false, targetReadWritePair, nil, true)
+		if _, err = tt.ReadLineInitialText(""); err == nil {
+			t.Fatalf("src=%q 应返回 flush 错误", src)
+		}
+	}
+}

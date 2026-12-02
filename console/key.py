@@ -4,7 +4,7 @@
 
 """按键映射与基础输入，API 对齐 console-rs `Key`。
 
-当前只做单字符 / 单行读取；方向键等 ESC 序列的完整解析与行编辑在后续阶段补齐。
+`read_key` 解析方向键等 ESC 序列；带初始文本的行编辑见 `Term.read_line_initial_text`。
 """
 
 from __future__ import annotations
@@ -51,10 +51,10 @@ class Key:
 
 
 def read_char(reader: IO[str]) -> str:
-    """读取一个字符；EOF 抛 `OSError`。"""
+    """读取一个字符；EOF 抛 `EOFError`。"""
     value = reader.read(1)
     if value == "":
-        raise OSError("输入已结束")
+        raise EOFError("输入已结束")
     return value
 
 

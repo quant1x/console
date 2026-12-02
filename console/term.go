@@ -5,6 +5,7 @@ package console
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -262,6 +263,58 @@ func (t *Term) ReadLine() (string, error) {
 		return "", io.EOF
 	}
 	return ReadLine(t.input)
+}
+
+// ReadLineInitialText 带初始文本读取一行，返回初始文本之后新输入的文本。
+//
+// 初始文本不可退格删除；非终端直接返回空串，与 console-rs 一致。
+func (t *Term) ReadLineInitialText(initial string) (string, error) {
+	if !t.isTTY {
+		return "", nil
+	}
+	if t.input == nil {
+		return "", io.EOF
+	}
+	if err := t.WriteString(initial); err != nil {
+		return "", err
+	}
+	chars := []rune(initial)
+	prefix := len(chars)
+	for {
+		key, err := t.ReadKey()
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				return string(chars[prefix:]), nil
+			}
+			return "", err
+		}
+		switch key.Kind {
+		case KeyBackspace:
+			if prefix < len(chars) {
+				last := chars[len(chars)-1]
+				chars = chars[:len(chars)-1]
+				if err := t.ClearChars(charWidth(last)); err != nil {
+					return "", err
+				}
+			}
+			if err := t.Flush(); err != nil {
+				return "", err
+			}
+		case KeyChar:
+			chars = append(chars, key.Char)
+			if err := t.WriteString(string(key.Char)); err != nil {
+				return "", err
+			}
+			if err := t.Flush(); err != nil {
+				return "", err
+			}
+		case KeyEnter:
+			if err := t.WriteString("\n" + initial); err != nil {
+				return "", err
+			}
+			return string(chars[prefix:]), nil
+		}
+	}
 }
 
 // SetTitle 设置终端标题。

@@ -8,6 +8,7 @@ const builtin = @import("builtin");
 const style_mod = @import("style.zig");
 const emoji_mod = @import("emoji.zig");
 const key_mod = @import("key.zig");
+const width_mod = @import("width.zig");
 
 pub const TermTarget = enum { stdout, stderr, read_write_pair };
 pub const TermFamily = enum { file, unix_term, windows_console };
@@ -266,6 +267,43 @@ pub const Term = struct {
     pub fn readLine(self: *Term, allocator: std.mem.Allocator) ![]u8 {
         const reader = self.reader orelse return error.NoReader;
         return key_mod.readLine(allocator, reader);
+    }
+
+    /// 带初始文本读取一行，返回初始文本之后新输入的文本。
+    ///
+    /// 初始文本不可退格删除；非终端直接返回空串，与 console-rs 一致。
+    pub fn readLineInitialText(self: *Term, allocator: std.mem.Allocator, initial: []const u8) ![]u8 {
+        if (!self.is_tty) return allocator.alloc(u8, 0);
+        try self.writeStr(initial);
+        var typed = std.ArrayList(u8).empty;
+        errdefer typed.deinit(allocator);
+        while (true) {
+            const key = self.readKey() catch |err| switch (err) {
+                error.EndOfStream => break,
+                else => return err,
+            };
+            switch (key.kind) {
+                .backspace => {
+                    if (typed.items.len > 0) {
+                        const last = typed.pop().?;
+                        try self.clearChars(width_mod.charWidth(last));
+                    }
+                    try self.flush();
+                },
+                .char => {
+                    try typed.append(allocator, key.ch);
+                    try self.writeStr(&[_]u8{key.ch});
+                    try self.flush();
+                },
+                .enter => {
+                    try self.writeStr("\n");
+                    try self.writeStr(initial);
+                    break;
+                },
+                else => {},
+            }
+        }
+        return typed.toOwnedSlice(allocator);
     }
 
     pub fn setTitle(self: *Term, title: []const u8) !void {

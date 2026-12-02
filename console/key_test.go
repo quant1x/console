@@ -40,6 +40,26 @@ func TestReadKey(t *testing.T) {
 	}
 }
 
+func TestEscapeSequences(t *testing.T) {
+	cases := map[string]KeyKind{
+		"\x1b[A": KeyArrowUp, "\x1b[B": KeyArrowDown, "\x1b[C": KeyArrowRight, "\x1b[D": KeyArrowLeft,
+		"\x1b[H": KeyHome, "\x1b[F": KeyEnd, "\x1b[Z": KeyBackTab,
+		"\x1b[3~": KeyDel, "\x1b[5~": KeyPageUp, "\x1b[6~": KeyPageDown,
+		"\x1b[2~": KeyInsert, "\x1b[1~": KeyHome, "\x1b[4~": KeyEnd,
+		"\x1b[1;5A": KeyArrowUp, "\x1b[7~": KeyHome, "\x1b[8~": KeyEnd,
+		"\x1bOA": KeyArrowUp, "\x1bOX": KeyUnknown, "\x1b[99~": KeyUnknown,
+		"\x1b[Q": KeyUnknown, "\x1bX": KeyUnknown, "\x1b[": KeyUnknown,
+		"\x1bO": KeyUnknown, "\x1b[!": KeyUnknown, "\x1b[!A": KeyArrowUp,
+		"\x1b": KeyEscape,
+	}
+	for raw, kind := range cases {
+		key, err := ReadKey(bufio.NewReader(strings.NewReader(raw)))
+		if err != nil || key.Kind != kind {
+			t.Fatalf("ReadKey(%q) = %v,%v", raw, key, err)
+		}
+	}
+}
+
 func TestReadLine(t *testing.T) {
 	line, err := ReadLine(bufio.NewReader(strings.NewReader("abc\nrest")))
 	if err != nil || line != "abc" {

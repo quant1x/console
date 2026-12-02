@@ -4,6 +4,7 @@
 
 """终端抽象用例。"""
 
+import io
 import os
 import unittest
 from unittest.mock import patch
@@ -207,6 +208,46 @@ class TermControlTest(unittest.TestCase):
         term = Term(stream)
         term.set_title("t")
         self.assertEqual(stream.data, "\x1b]0;t\x07")
+
+
+class TermLineEditTest(unittest.TestCase):
+    def test_append_and_backspace(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("c\x7f\r"))
+        self.assertEqual(term.read_line_initial_text("ab"), "")
+        self.assertEqual(stream.data, "abc\x1b[1D\x1b[0K\nab")
+
+    def test_wide_char_backspace(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("中\x7f\r"))
+        self.assertEqual(term.read_line_initial_text(""), "")
+        self.assertEqual(stream.data, "中\x1b[2D\x1b[0K\n")
+
+    def test_return_typed_suffix(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("x\ry"))
+        self.assertEqual(term.read_line_initial_text(""), "x")
+
+    def test_prefix_backspace_is_ignored(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("\x7f\r"))
+        self.assertEqual(term.read_line_initial_text("ab"), "")
+
+    def test_other_keys_ignored(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("\x1b[A\r"))
+        self.assertEqual(term.read_line_initial_text("q"), "")
+
+    def test_not_a_terminal(self) -> None:
+        stream = FakeStream()
+        term = Term(stream, reader=io.StringIO("x\r"))
+        self.assertEqual(term.read_line_initial_text("a"), "")
+        self.assertEqual(stream.data, "")
+
+    def test_eof_returns_typed_text(self) -> None:
+        stream = FakeStream(tty=True)
+        term = Term(stream, reader=io.StringIO("x"))
+        self.assertEqual(term.read_line_initial_text("a"), "x")
 
 
 if __name__ == "__main__":

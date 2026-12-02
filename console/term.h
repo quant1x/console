@@ -85,6 +85,9 @@ public:
     std::optional<Key>  read_key();
     std::string         read_line();
 
+    /// 带初始文本读取一行，返回初始文本之后新输入的文本；非终端返回空串。
+    std::string read_line_initial_text(std::string_view initial);
+
 private:
     std::ostream       *writer_;
     std::istream       *reader_ = nullptr;
