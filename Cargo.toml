@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.100"
 description = "Quant1X 终端基础能力：颜色、宽度与终端抽象"
 license = "MIT"
-repository = "https://codeberg.org/quant1x/console"
+repository = "https://github.com/quant1x/console"
 keywords = ["terminal", "ansi", "color", "unicode-width", "cjk"]
 categories = ["command-line-interface"]
 

@@ -2,6 +2,8 @@
 
 Quant1X 的终端基础能力库：**console-rs/console 0.16.6 的 Python / C++ / Go / Zig 实现**。
 
+公开仓库：<https://github.com/quant1x/console>。
+
 - Rust 列直接复用 console-rs（本仓 crate 只做 `pub use`），作为语义基准。
 - Python 是其余移植语言的 spec；C++ / Go / Zig 按 Python 补齐。
 - 协议 MIT。

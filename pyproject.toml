@@ -24,8 +24,8 @@ requires-python = ">=3.10"
 dependencies = []
 
 [project.urls]
-Homepage = "https://codeberg.org/quant1x/console"
-Source = "https://codeberg.org/quant1x/console"
+Homepage = "https://github.com/quant1x/console"
+Source = "https://github.com/quant1x/console"
 
 [tool.setuptools]
 packages = ["console"]
