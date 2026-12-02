@@ -96,3 +96,17 @@
 | 探测 | `DetectColorMode` / `DetectColorModeWith` | `detect_color_mode` / `detect_color_mode_with` | `detectColorMode` / `detectColorModeWith` |
 | 样式 | `NewStyle(spec).Render(text, mode)` | `Style(spec).render(text, mode)` | `Style.init(spec).render(allocator, text, mode)` |
 | 函数式入口 | `ApplyANSIStyle` | `apply_ansi_style` | `applyAnsiStyle` |
+
+C++ 另有流式门面 `console/stream.h`：
+
+| 入口 | 说明 |
+| --- | --- |
+| `colorize(os)` / `nocolorize(os)` | 强制该流着色 / 不着色 |
+| `is_colorized(os)` | 该流当前是否输出颜色 |
+| `style(os, spec)` | 按点分说明符输出起始 SGR |
+| `color<R,G,B>(os)` / `on_color<R,G,B>(os)` | 真彩色前景 / 背景 |
+| `color<Index>(os)` / `on_color<Index>(os)` | 256 色前景 / 背景 |
+| `red(os)` … `white(os)`、`on_red(os)` … | 8 色前景 / 背景 |
+| `reset(os)` | 输出复位序列 |
+
+流式门面在内部复用 `Style::codes()`，因此色深降级与环境探测与字符串接口一致。

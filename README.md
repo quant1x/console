@@ -62,6 +62,20 @@ assert_eq!(truncate("很长的一段中文标题", 11), "很长的一段…");
 assert_eq!(Style::new("#ff0000").render("涨幅", ColorMode::Ansi16), "\x1b[91m涨幅\x1b[0m");
 ```
 
+## C++ 流式着色
+
+```cpp
+#include <iostream>
+#include "console/stream.h"
+
+std::cout << console::stream::green << "ok" << console::stream::reset;
+console::stream::color<255, 0, 0>(std::cout);      // 真彩色前景
+console::stream::on_color<17>(std::cout);          // 256 色背景
+```
+
+每个流可用 `colorize` / `nocolorize` 独立覆盖自动判定；色深仍由
+`detect_color_mode` 按 tty、`NO_COLOR`、`COLORTERM` 等环境变量决定。
+
 ## 测试与覆盖率
 
 ```sh
