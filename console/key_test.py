@@ -35,6 +35,31 @@ class KeyTest(unittest.TestCase):
         self.assertIs(printable.kind, KeyKind.CHAR)
         self.assertEqual(printable.char, "A")
 
+    def test_escape_sequences(self) -> None:
+        cases = {
+            "[A": KeyKind.ARROW_UP,
+            "[B": KeyKind.ARROW_DOWN,
+            "[C": KeyKind.ARROW_RIGHT,
+            "[D": KeyKind.ARROW_LEFT,
+            "[H": KeyKind.HOME,
+            "[F": KeyKind.END,
+            "[Z": KeyKind.BACK_TAB,
+            "[3~": KeyKind.DEL,
+            "[5~": KeyKind.PAGE_UP,
+            "[6~": KeyKind.PAGE_DOWN,
+            "[2~": KeyKind.INSERT,
+            "[1~": KeyKind.HOME,
+            "[4~": KeyKind.END,
+            "OA": KeyKind.ARROW_UP,
+            "[99~": KeyKind.UNKNOWN,
+            "[!": KeyKind.UNKNOWN,
+            "X": KeyKind.UNKNOWN,
+        }
+        for raw, kind in cases.items():
+            self.assertIs(key_mod.read_key(io.StringIO(raw)).kind, kind)
+        self.assertIs(key_mod.read_key(io.StringIO("[")).kind, KeyKind.UNKNOWN)
+        self.assertIs(key_mod.read_key(io.StringIO("O")).kind, KeyKind.UNKNOWN)
+
     def test_read_line(self) -> None:
         self.assertEqual(key_mod.read_line(io.StringIO("abc\nrest")), "abc")
         self.assertEqual(key_mod.read_line(io.StringIO("abc\r")), "abc")

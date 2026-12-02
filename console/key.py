@@ -58,13 +58,57 @@ def read_char(reader: IO[str]) -> str:
     return value
 
 
+_CSI_KEYS = {
+    "A": KeyKind.ARROW_UP,
+    "B": KeyKind.ARROW_DOWN,
+    "C": KeyKind.ARROW_RIGHT,
+    "D": KeyKind.ARROW_LEFT,
+    "H": KeyKind.HOME,
+    "F": KeyKind.END,
+    "Z": KeyKind.BACK_TAB,
+}
+
+_CSI_TILDE_KEYS = {
+    "1": KeyKind.HOME,
+    "7": KeyKind.HOME,
+    "4": KeyKind.END,
+    "8": KeyKind.END,
+    "2": KeyKind.INSERT,
+    "3": KeyKind.DEL,
+    "5": KeyKind.PAGE_UP,
+    "6": KeyKind.PAGE_DOWN,
+}
+
+
+def _read_escape(reader: IO[str]) -> Key:
+    prefix = reader.read(1)
+    if prefix == "":
+        return Key(KeyKind.ESCAPE)
+    if prefix == "O":
+        final = reader.read(1)
+        return Key(_CSI_KEYS.get(final, KeyKind.UNKNOWN))
+    if prefix != "[":
+        return Key(KeyKind.UNKNOWN)
+    params = ""
+    while True:
+        ch = reader.read(1)
+        if ch == "":
+            return Key(KeyKind.UNKNOWN)
+        if ch.isalpha() or ch == "~":
+            break
+        params += ch
+    if ch == "~":
+        return Key(_CSI_TILDE_KEYS.get(params, KeyKind.UNKNOWN))
+    return Key(_CSI_KEYS.get(ch, KeyKind.UNKNOWN))
+
+
 def read_key(reader: IO[str]) -> Key:
-    """读取一个按键（单字符级别）。"""
+    """读取一个按键；ESC 序列解析为方向键等。"""
     ch = read_char(reader)
     if ch in ("\r", "\n"):
         return Key(KeyKind.ENTER)
     if ch == "\x1b":
-        return Key(KeyKind.ESCAPE)
+        return _read_escape(reader)
     if ch in ("\x7f", "\b"):
         return Key(KeyKind.BACKSPACE)
     if ch == "\t":
