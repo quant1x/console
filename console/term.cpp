@@ -1,0 +1,294 @@
+// Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
+// SPDX-License-Identifier: MIT
+
+#include "console/term.h"
+
+#include <cstdlib>
+#include <iostream>
+#include <optional>
+#include <string>
+
+#if defined(_WIN32)
+#include <io.h>
+#include <windows.h>
+#else
+#include <sys/ioctl.h>
+#include <unistd.h>
+#endif
+
+#include "console/emoji.h"
+
+namespace console {
+namespace {
+
+std::optional<std::pair<int, int>> g_terminal_size_override;
+std::optional<bool>               g_terminal_override;
+
+} // namespace
+
+namespace detail {
+
+bool is_terminal_fd(int fd) {
+    if (g_terminal_override.has_value()) {
+        return *g_terminal_override;
+    }
+#if defined(_WIN32)
+    return _isatty(fd) != 0;
+#else
+    return ::isatty(fd) != 0;
+#endif
+}
+
+void set_terminal_size_for_test(std::optional<std::pair<int, int>> value) {
+    g_terminal_size_override = value;
+}
+
+void set_terminal_for_test(std::optional<bool> value) {
+    g_terminal_override = value;
+}
+
+std::optional<std::pair<int, int>> terminal_size(int fd) {
+    if (g_terminal_size_override.has_value()) {
+        return g_terminal_size_override;
+    }
+#if defined(_WIN32)
+    // LCOV_EXCL_START
+    const HANDLE handle = GetStdHandle(fd == 1 ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    if (handle == INVALID_HANDLE_VALUE || GetConsoleScreenBufferInfo(handle, &info) == 0) {
+        return std::nullopt;
+    }
+    return std::pair<int, int>{info.srWindow.Bottom - info.srWindow.Top + 1, info.srWindow.Right - info.srWindow.Left + 1};
+    // LCOV_EXCL_STOP
+#else
+    // LCOV_EXCL_START
+    winsize size{};
+    if (ioctl(fd, TIOCGWINSZ, &size) != 0 || size.ws_row == 0 || size.ws_col == 0) {
+        return std::nullopt;
+    }
+    return std::pair<int, int>{size.ws_row, size.ws_col};
+    // LCOV_EXCL_STOP
+#endif
+}
+
+} // namespace detail
+
+TermFeatures::TermFeatures(const Term &term)
+    : term_(&term) {
+}
+
+bool TermFeatures::is_attended() const {
+    return term_->is_term();
+}
+
+bool TermFeatures::colors_supported() const {
+    if (!is_attended()) {
+        return false;
+    }
+    if (std::getenv("NO_COLOR") != nullptr) {
+        return false;
+    }
+    return !is_dumb();
+}
+
+bool TermFeatures::true_colors_supported() const {
+    if (!colors_supported()) {
+        return false;
+    }
+    const char *value = std::getenv("COLORTERM");
+    if (value == nullptr) {
+        return false;
+    }
+    return std::string_view(value) == "truecolor" || std::string_view(value) == "24bit";
+}
+
+bool TermFeatures::is_msys_tty() const {
+    return false;
+}
+
+bool TermFeatures::wants_emoji() const {
+    return is_attended() && console::wants_emoji();
+}
+
+TermFamily TermFeatures::family() const {
+    if (!is_attended()) {
+        return TermFamily::File;
+    }
+#if defined(_WIN32)
+    return TermFamily::WindowsConsole;
+#else
+    return TermFamily::UnixTerm;
+#endif
+}
+
+Term::Term(std::ostream &writer, bool buffered, TermTarget target, int fd, Style style)
+    : writer_(&writer)
+    , buffered_(buffered)
+    , target_(target)
+    , fd_(fd)
+    , style_(std::move(style)) {
+    is_tty_ = fd_ >= 0 && detail::is_terminal_fd(fd_);
+}
+
+Term Term::stdout_term() {
+    return Term(std::cout, false, TermTarget::Stdout, 1);
+}
+
+Term Term::stderr_term() {
+    return Term(std::cerr, false, TermTarget::Stderr, 2);
+}
+
+Term Term::buffered_stdout() {
+    return Term(std::cout, true, TermTarget::Stdout, 1);
+}
+
+Term Term::buffered_stderr() {
+    return Term(std::cerr, true, TermTarget::Stderr, 2);
+}
+
+Term Term::read_write_pair(std::istream &reader, std::ostream &writer, Style style) {
+    Term term(writer, false, TermTarget::ReadWritePair, -1, std::move(style));
+    term.reader_ = &reader;
+    return term;
+}
+
+const Style &Term::style() const {
+    return style_;
+}
+
+TermTarget Term::target() const {
+    return target_;
+}
+
+bool Term::is_term() const {
+    return is_tty_;
+}
+
+TermFeatures Term::features() const {
+    return TermFeatures(*this);
+}
+
+void Term::write_str(std::string_view text) {
+    if (buffered_) {
+        buffer_ += text;
+        return;
+    }
+    writer_->write(text.data(), static_cast<std::streamsize>(text.size()));
+}
+
+void Term::write_line(std::string_view text) {
+    write_str(text);
+    write_str("\n");
+}
+
+void Term::flush() {
+    if (buffered_ && !buffer_.empty()) {
+        writer_->write(buffer_.data(), static_cast<std::streamsize>(buffer_.size()));
+        buffer_.clear();
+    }
+    writer_->flush();
+}
+
+std::optional<std::pair<int, int>> Term::size_checked() const {
+    if (fd_ < 0) {
+        return std::nullopt;
+    }
+    return detail::terminal_size(fd_);
+}
+
+std::pair<int, int> Term::size() const {
+    if (const auto checked = size_checked(); checked.has_value()) {
+        return *checked;
+    }
+    return {24, 80};
+}
+
+void Term::move_cursor_to(int x, int y) {
+    write_str("\x1b[" + std::to_string(y + 1) + ";" + std::to_string(x + 1) + "H");
+}
+
+void Term::move_cursor_up(int n) {
+    if (n > 0) {
+        write_str("\x1b[" + std::to_string(n) + "A");
+    }
+}
+
+void Term::move_cursor_down(int n) {
+    if (n > 0) {
+        write_str("\x1b[" + std::to_string(n) + "B");
+    }
+}
+
+void Term::move_cursor_left(int n) {
+    if (n > 0) {
+        write_str("\x1b[" + std::to_string(n) + "D");
+    }
+}
+
+void Term::move_cursor_right(int n) {
+    if (n > 0) {
+        write_str("\x1b[" + std::to_string(n) + "C");
+    }
+}
+
+void Term::clear_line() {
+    write_str("\r\x1b[2K");
+}
+
+void Term::clear_last_lines(int n) {
+    move_cursor_up(n);
+    for (int i = 0; i < n; ++i) {
+        clear_line();
+        move_cursor_down(1);
+    }
+    move_cursor_up(n);
+}
+
+void Term::clear_screen() {
+    write_str("\r\x1b[2J\r\x1b[H");
+}
+
+void Term::clear_to_end_of_screen() {
+    write_str("\r\x1b[0J");
+}
+
+void Term::clear_chars(int n) {
+    if (n > 0) {
+        write_str("\x1b[" + std::to_string(n) + "D\x1b[0K");
+    }
+}
+
+void Term::set_title(std::string_view title) {
+    if (!is_tty_) {
+        return;
+    }
+    write_str(std::string("\x1b]0;") + std::string(title) + "\x07");
+}
+
+void Term::show_cursor() {
+    write_str("\x1b[?25h");
+}
+
+void Term::hide_cursor() {
+    write_str("\x1b[?25l");
+}
+
+bool is_dumb() {
+#if defined(_WIN32)
+    const bool default_value = false;
+#else
+    const bool default_value = true;
+#endif
+    const char *term = std::getenv("TERM");
+    return term == nullptr ? default_value : std::string_view(term) == "dumb";
+}
+
+bool user_attended() {
+    return Term::stdout_term().features().is_attended();
+}
+
+bool user_attended_stderr() {
+    return Term::stderr_term().features().is_attended();
+}
+
+} // namespace console

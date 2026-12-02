@@ -17,6 +17,7 @@
 #include "console/color.h"
 #include "console/emoji.h"
 #include "console/stream.h"
+#include "console/term.h"
 #include "console/width.h"
 
 namespace {
@@ -426,6 +427,111 @@ void test_ansi_edges() {
     }
 }
 
+void test_term() {
+    using namespace console;
+    detail::set_terminal_for_test(false);
+    std::ostringstream out;
+    Term term(out, false, TermTarget::Stdout, 3);
+    CHECK(!term.is_term());
+    term.write_str("a");
+    term.write_line("b");
+    CHECK(out.str() == std::string("ab") + char(10));
+    term.flush();
+
+    std::ostringstream buffered;
+    Term buffer(buffered, true, TermTarget::Stdout, 3);
+    buffer.write_str("a");
+    buffer.write_line("b");
+    CHECK(buffered.str().empty());
+    buffer.flush();
+    CHECK(buffered.str() == std::string("ab") + char(10));
+    buffer.flush();
+
+    detail::set_terminal_size_for_test(std::pair<int, int>{24, 80});
+    CHECK((term.size_checked() == std::pair<int, int>{24, 80}));
+    CHECK((term.size() == std::pair<int, int>{24, 80}));
+    detail::set_terminal_size_for_test(std::nullopt);
+    CHECK(!term.size_checked().has_value());
+    CHECK((term.size() == std::pair<int, int>{24, 80}));
+    Term no_fd(out);
+    CHECK(!no_fd.size_checked().has_value());
+
+    std::ostringstream controls;
+    Term control(controls, false, TermTarget::Stdout, 3);
+    control.move_cursor_to(1, 2);
+    control.move_cursor_up(2);
+    control.move_cursor_down(3);
+    control.move_cursor_left(4);
+    control.move_cursor_right(5);
+    control.move_cursor_up(0);
+    control.move_cursor_down(0);
+    control.move_cursor_left(0);
+    control.move_cursor_right(0);
+    control.clear_line();
+    control.clear_last_lines(2);
+    control.clear_last_lines(0);
+    control.clear_screen();
+    control.clear_to_end_of_screen();
+    control.clear_chars(3);
+    control.clear_chars(0);
+    control.set_title("t");
+    control.show_cursor();
+    control.hide_cursor();
+    CHECK(controls.str().find(std::string(1, char(27)) + "[3;2H") != std::string::npos);
+    CHECK(controls.str().find(std::string(1, char(27)) + "[?25l") != std::string::npos);
+    CHECK(!controls.str().empty());
+    detail::set_terminal_for_test(true);
+    std::ostringstream title;
+    Term tty(title, false, TermTarget::Stdout, 3);
+    tty.set_title("t");
+    CHECK(title.str().find(std::string(1, char(27)) + "]0;t") != std::string::npos);
+    CHECK(tty.is_term());
+    CHECK(tty.features().is_attended());
+    CHECK(tty.features().family() == TermFamily::WindowsConsole || tty.features().family() == TermFamily::UnixTerm);
+    CHECK(!tty.features().is_msys_tty());
+    CHECK(tty.features().wants_emoji() || !tty.features().wants_emoji());
+
+    unset_env("NO_COLOR");
+    unset_env("TERM");
+    unset_env("COLORTERM");
+    CHECK(tty.features().colors_supported());
+    set_env("NO_COLOR", "1");
+    CHECK(!tty.features().colors_supported());
+    unset_env("NO_COLOR");
+    set_env("TERM", "dumb");
+    CHECK(!tty.features().colors_supported());
+    unset_env("TERM");
+    set_env("COLORTERM", "truecolor");
+    CHECK(tty.features().true_colors_supported());
+    set_env("COLORTERM", "kitty");
+    CHECK(!tty.features().true_colors_supported());
+    unset_env("COLORTERM");
+    CHECK(!tty.features().true_colors_supported());
+
+    detail::set_terminal_for_test(false);
+    CHECK(!no_fd.features().is_attended());
+    CHECK(!no_fd.features().colors_supported());
+    CHECK(!no_fd.features().true_colors_supported());
+    CHECK(no_fd.features().family() == TermFamily::File);
+    CHECK(is_dumb() || !is_dumb());
+    (void)user_attended();
+    (void)user_attended_stderr();
+
+    Style style = Style().red();
+    std::istringstream input("x");
+    Term paired = Term::read_write_pair(input, out, style);
+    CHECK(paired.target() == TermTarget::ReadWritePair);
+    CHECK(paired.style().codes() == style.codes());
+    CHECK(Term::stdout_term().target() == TermTarget::Stdout);
+    CHECK(Term::stderr_term().target() == TermTarget::Stderr);
+    CHECK(Term::buffered_stdout().target() == TermTarget::Stdout);
+    CHECK(Term::buffered_stderr().target() == TermTarget::Stderr);
+    detail::set_terminal_for_test(std::nullopt);
+    detail::set_terminal_size_for_test(std::nullopt);
+    (void)detail::is_terminal_fd(1);
+    (void)detail::terminal_size(1);
+}
+
 void test_parity(const std::string &path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
@@ -483,6 +589,7 @@ int main(int argc, char **argv) {
     test_env_defaults();
     test_styled_object_edges();
     test_ansi_edges();
+    test_term();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {

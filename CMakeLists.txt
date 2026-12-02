@@ -15,6 +15,7 @@ add_library(console STATIC
     console/color.cpp
     console/emoji.cpp
     console/stream.cpp
+    console/term.cpp
     console/width.cpp
 )
 add_library(quant1x::console ALIAS console)

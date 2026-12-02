@@ -1,0 +1,107 @@
+// Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
+// SPDX-License-Identifier: MIT
+
+// 终端抽象：写入、尺寸、光标与终端特性，语义对齐 console-rs `term.rs`。
+
+#pragma once
+#ifndef CONSOLE_TERM_H
+#define CONSOLE_TERM_H 1
+
+#include <iosfwd>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+
+#include "console/color.h"
+
+namespace console {
+
+/// 终端输出目标。
+enum class TermTarget { Stdout, Stderr, ReadWritePair };
+
+/// 终端实现族。
+enum class TermFamily { File, UnixTerm, WindowsConsole };
+
+class Term;
+
+/// 终端能力查询。
+class TermFeatures {
+public:
+    explicit TermFeatures(const Term &term);
+
+    bool        is_attended() const;
+    bool        colors_supported() const;
+    bool        true_colors_supported() const;
+    bool        is_msys_tty() const;
+    bool        wants_emoji() const;
+    TermFamily  family() const;
+
+private:
+    const Term *term_;
+};
+
+/// 终端抽象。
+class Term {
+public:
+    explicit Term(std::ostream &writer, bool buffered = false, TermTarget target = TermTarget::Stdout, int fd = -1, Style style = Style());
+
+    static Term stdout_term();
+    static Term stderr_term();
+    static Term buffered_stdout();
+    static Term buffered_stderr();
+    static Term read_write_pair(std::istream &reader, std::ostream &writer, Style style = Style());
+
+    const Style &style() const;
+    TermTarget   target() const;
+    bool         is_term() const;
+    TermFeatures features() const;
+
+    void write_str(std::string_view text);
+    void write_line(std::string_view text);
+    void flush();
+
+    std::optional<std::pair<int, int>> size_checked() const;
+    std::pair<int, int>                size() const;
+
+    void move_cursor_to(int x, int y);
+    void move_cursor_up(int n);
+    void move_cursor_down(int n);
+    void move_cursor_left(int n);
+    void move_cursor_right(int n);
+
+    void clear_line();
+    void clear_last_lines(int n);
+    void clear_screen();
+    void clear_to_end_of_screen();
+    void clear_chars(int n);
+
+    void set_title(std::string_view title);
+    void show_cursor();
+    void hide_cursor();
+
+private:
+    std::ostream       *writer_;
+    std::istream       *reader_ = nullptr;
+    bool                buffered_ = false;
+    std::string         buffer_;
+    TermTarget          target_ = TermTarget::Stdout;
+    int                 fd_     = -1;
+    bool                is_tty_ = false;
+    Style               style_;
+};
+
+bool is_dumb();
+bool user_attended();
+bool user_attended_stderr();
+
+namespace detail {
+std::optional<std::pair<int, int>> terminal_size(int fd);
+void set_terminal_size_for_test(std::optional<std::pair<int, int>> value);
+void set_terminal_for_test(std::optional<bool> value);
+bool is_terminal_fd(int fd);
+} // namespace detail
+
+} // namespace console
+
+#endif // CONSOLE_TERM_H

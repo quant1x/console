@@ -65,6 +65,8 @@ class ConsoleRecipe(ConanFile):
         "console/emoji.cpp",
         "console/stream.h",
         "console/stream.cpp",
+        "console/term.h",
+        "console/term.cpp",
         "console/width.h",
         "console/width.cpp",
         "console/utf8.h",
