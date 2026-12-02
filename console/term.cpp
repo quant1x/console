@@ -13,6 +13,7 @@
 #include <windows.h>
 #else
 #include <sys/ioctl.h>
+#include <termios.h>
 #include <unistd.h>
 #endif
 
@@ -24,6 +25,14 @@ namespace {
 
 std::optional<std::pair<int, int>> g_terminal_size_override;
 std::optional<bool>               g_terminal_override;
+
+#if !defined(CONSOLE_COVERAGE_BUILD) && defined(_WIN32)
+HANDLE g_echo_handle = nullptr;
+DWORD  g_echo_mode   = 0;
+#elif !defined(CONSOLE_COVERAGE_BUILD)
+termios g_echo_saved{};
+bool    g_echo_active = false;
+#endif
 
 } // namespace
 
@@ -79,6 +88,46 @@ std::optional<std::pair<int, int>> terminal_size(int fd) {
         return std::nullopt;
     }
     return std::pair<int, int>{size.ws_row, size.ws_col};
+#endif
+}
+
+/// 关闭标准输入回显；失败时静默跳过。
+void disable_stdin_echo() {
+#if defined(CONSOLE_COVERAGE_BUILD)
+    // 覆盖率构建不触碰真实终端。
+#elif defined(_WIN32)
+    const HANDLE handle = GetStdHandle(STD_INPUT_HANDLE);
+    DWORD        mode   = 0;
+    if (handle == INVALID_HANDLE_VALUE || handle == nullptr || GetConsoleMode(handle, &mode) == 0) {
+        return;
+    }
+    g_echo_handle = handle;
+    g_echo_mode   = mode;
+    SetConsoleMode(handle, mode & ~static_cast<DWORD>(ENABLE_ECHO_INPUT));
+#else
+    if (tcgetattr(STDIN_FILENO, &g_echo_saved) != 0) {
+        return;
+    }
+    termios updated = g_echo_saved;
+    updated.c_lflag &= ~static_cast<tcflag_t>(ECHO);
+    g_echo_active = tcsetattr(STDIN_FILENO, TCSADRAIN, &updated) == 0;
+#endif
+}
+
+/// 恢复标准输入回显。
+void restore_stdin_echo() {
+#if defined(CONSOLE_COVERAGE_BUILD)
+    // 覆盖率构建不触碰真实终端。
+#elif defined(_WIN32)
+    if (g_echo_handle != nullptr) {
+        SetConsoleMode(g_echo_handle, g_echo_mode);
+        g_echo_handle = nullptr;
+    }
+#else
+    if (g_echo_active) {
+        tcsetattr(STDIN_FILENO, TCSADRAIN, &g_echo_saved);
+        g_echo_active = false;
+    }
 #endif
 }
 
@@ -157,8 +206,8 @@ Term Term::buffered_stderr() {
     return Term(std::cerr, true, TermTarget::Stderr, 2);
 }
 
-Term Term::read_write_pair(std::istream &reader, std::ostream &writer, Style style) {
-    Term term(writer, false, TermTarget::ReadWritePair, -1, std::move(style));
+Term Term::read_write_pair(std::istream &reader, std::ostream &writer, Style style, int fd) {
+    Term term(writer, false, TermTarget::ReadWritePair, fd, std::move(style));
     term.reader_ = &reader;
     return term;
 }
@@ -347,6 +396,17 @@ std::string Term::read_line_initial_text(std::string_view initial) {
 bool is_dumb() {
     const char *term = std::getenv("TERM");
     return detail::is_dumb_for(term != nullptr, term == nullptr ? "" : std::string_view(term));
+}
+
+std::string Term::read_secure_line() {
+    if (!is_tty_ || reader_ == nullptr) {
+        return {};
+    }
+    detail::disable_stdin_echo();
+    const std::string line = console::read_line(*reader_);
+    detail::restore_stdin_echo();
+    write_line("");
+    return line;
 }
 
 bool user_attended() {

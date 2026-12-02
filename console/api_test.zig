@@ -544,3 +544,40 @@ test "line edit unwinds on oom" {
     defer termmod.setTerminalForTest(null);
     try std.testing.checkAllAllocationFailures(std.testing.allocator, lineEditOom, .{});
 }
+
+test "secure line" {
+    const allocator = std.testing.allocator;
+    termmod.setTerminalForTest(true);
+    defer termmod.setTerminalForTest(null);
+    {
+        var keys = [_]u8{ 's', 'e', 'c', 10 };
+        var input = std.Io.Reader.fixed(&keys);
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const line = try term.readSecureLine(allocator);
+        defer allocator.free(line);
+        try std.testing.expectEqualStrings("sec", line);
+        try std.testing.expectEqualStrings("\n", output.written());
+    }
+    {
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, null);
+        defer term.deinit();
+        try std.testing.expectError(error.NoReader, term.readSecureLine(allocator));
+    }
+    {
+        var input = std.Io.Reader.fixed("");
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        term.is_tty = false;
+        const line = try term.readSecureLine(allocator);
+        defer allocator.free(line);
+        try std.testing.expectEqualStrings("", line);
+        try std.testing.expectEqual(@as(usize, 0), output.written().len);
+    }
+}

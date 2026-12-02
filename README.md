@@ -14,12 +14,12 @@ Quant1X 的终端基础能力库：**console-rs/console 0.16.6 的 Python / C++ 
 | Python | 已对齐：`style` / `width` / `ansi` / `emoji` 工具层 |
 | Go | 已对齐：`style` / `width` / `ansi` / `emoji`，语句覆盖 100% |
 | C++ | 已对齐 console-rs 契约，行/分支/函数 100% |
-| Zig | 已对齐 console-rs 契约，行覆盖 100% |
+| Zig | 已对齐 console-rs 契约，行覆盖 100%（平台回显开关除外） |
 | Term（Phase 2） | Python / Go / C++ / Zig 已实现 |
 | 输入（Phase 3） | Python / Go / C++ / Zig 已解析 ESC 序列并实现 `read_line_initial_text` |
 
-`read_secure_line` 需要真实终端关闭回显，当前仅 Python 由 `getpass` 提供；C++ / Go / Zig
-暂不实现，避免引入无法纳入自动化覆盖的平台代码。
+`read_secure_line` 四语言均已提供：Python 走 `getpass`，Go 走 `x/term`，C++ / Zig 关闭
+stdin 回显后读取；非终端一律返回空串。
 
 Phase 1a 的工具层覆盖：`Style` / `Color` / `Attribute` / `StyledObject`、颜色开关
 （`CLICOLOR` / `CLICOLOR_FORCE` / `NO_COLOR`）、`measure_text_width`、

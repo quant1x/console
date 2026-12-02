@@ -21,6 +21,7 @@ import sys
 import gdb
 
 ROOT = os.getcwd()
+# echo.zig 是平台相关的终端回显开关，需要真实 tty 才能生效，不计入行覆盖。
 FILES = [
     os.path.join(ROOT, "console", "ansi.zig"),
     os.path.join(ROOT, "console", "emoji.zig"),

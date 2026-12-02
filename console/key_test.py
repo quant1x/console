@@ -80,8 +80,15 @@ class TermInputTest(unittest.TestCase):
         self.assertEqual(term.read_key(), Key(KeyKind.ESCAPE))
         term = Term(io.StringIO(), reader=io.StringIO("line\n"))
         self.assertEqual(term.read_line(), "line")
+        self.assertEqual(term.read_secure_line(), "")
+
+        class TtyStream(io.StringIO):
+            def isatty(self) -> bool:
+                return True
+
+        tty_term = Term(TtyStream(), reader=io.StringIO(""))
         with patch.object(key_mod.getpass, "getpass", return_value="x"):
-            self.assertEqual(term.read_secure_line(), "x")
+            self.assertEqual(tty_term.read_secure_line(), "x")
 
     def test_missing_reader(self) -> None:
         term = Term(io.StringIO())

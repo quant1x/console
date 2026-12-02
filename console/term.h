@@ -51,7 +51,7 @@ public:
     static Term stderr_term();
     static Term buffered_stdout();
     static Term buffered_stderr();
-    static Term read_write_pair(std::istream &reader, std::ostream &writer, Style style = Style());
+    static Term read_write_pair(std::istream &reader, std::ostream &writer, Style style = Style(), int fd = -1);
 
     const Style &style() const;
     TermTarget   target() const;
@@ -87,6 +87,9 @@ public:
 
     /// 带初始文本读取一行，返回初始文本之后新输入的文本；非终端返回空串。
     std::string read_line_initial_text(std::string_view initial);
+
+    /// 无回显读取一行；非终端返回空串。
+    std::string read_secure_line();
 
 private:
     std::ostream       *writer_;

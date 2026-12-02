@@ -349,3 +349,36 @@ func TestTermReadLineInitialText(t *testing.T) {
 		}
 	}
 }
+
+func TestTermReadSecureLine(t *testing.T) {
+	original := readPasswordFn
+	defer func() { readPasswordFn = original }()
+
+	if got, err := newTerm(&fakeWriter{}, nil, false, targetStdout, nil, false).ReadSecureLine(); err != nil || got != "" {
+		t.Fatalf("非终端 = %q, %v", got, err)
+	}
+	if _, err := newTerm(&fakeWriter{}, strings.NewReader("x"), false, targetReadWritePair, nil, true).ReadSecureLine(); err == nil {
+		t.Fatal("非文件输入应返回错误")
+	}
+
+	writer := &fakeWriter{}
+	fileTerm := newTerm(writer, os.Stdin, false, targetReadWritePair, nil, true)
+	readPasswordFn = func(int) ([]byte, error) { return []byte("secret"), nil }
+	if got, err := fileTerm.ReadSecureLine(); err != nil || got != "secret" {
+		t.Fatalf("got=%q err=%v", got, err)
+	}
+	if writer.data.String() != "\n" {
+		t.Fatalf("data=%q", writer.data.String())
+	}
+
+	readPasswordFn = func(int) ([]byte, error) { return nil, errors.New("read") }
+	if _, err := fileTerm.ReadSecureLine(); err == nil {
+		t.Fatal("读取错误应返回")
+	}
+
+	readPasswordFn = func(int) ([]byte, error) { return []byte("x"), nil }
+	bad := newTerm(&failingWriter{failAt: 1}, os.Stdin, false, targetReadWritePair, nil, true)
+	if _, err := bad.ReadSecureLine(); err == nil {
+		t.Fatal("写入错误应返回")
+	}
+}

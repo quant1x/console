@@ -317,6 +317,28 @@ func (t *Term) ReadLineInitialText(initial string) (string, error) {
 	}
 }
 
+// ReadSecureLine 无回显读取一行；非终端返回空串，与 console-rs 一致。
+func (t *Term) ReadSecureLine() (string, error) {
+	if !t.isTTY {
+		return "", nil
+	}
+	file, ok := t.reader.(*os.File)
+	if !ok {
+		return "", errors.New("console: 输入流不是终端文件")
+	}
+	value, err := readPasswordFn(int(file.Fd()))
+	if err != nil {
+		return "", err
+	}
+	if err := t.WriteLine(""); err != nil {
+		return "", err
+	}
+	return string(value), nil
+}
+
+// readPasswordFn 读取无回显输入；测试可替换。
+var readPasswordFn = term.ReadPassword
+
 // SetTitle 设置终端标题。
 func (t *Term) SetTitle(title string) {
 	if !t.isTTY {

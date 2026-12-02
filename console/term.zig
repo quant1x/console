@@ -9,6 +9,7 @@ const style_mod = @import("style.zig");
 const emoji_mod = @import("emoji.zig");
 const key_mod = @import("key.zig");
 const width_mod = @import("width.zig");
+const echo_mod = @import("echo.zig");
 
 pub const TermTarget = enum { stdout, stderr, read_write_pair };
 pub const TermFamily = enum { file, unix_term, windows_console };
@@ -309,6 +310,17 @@ pub const Term = struct {
             }
         }
         return typed.toOwnedSlice(allocator);
+    }
+
+    /// 无回显读取一行；非终端返回空串。
+    pub fn readSecureLine(self: *Term, allocator: std.mem.Allocator) ![]u8 {
+        if (!self.is_tty) return allocator.alloc(u8, 0);
+        const reader = self.reader orelse return error.NoReader;
+        echo_mod.disable();
+        defer echo_mod.restore();
+        const line = try key_mod.readLine(allocator, reader);
+        try self.writeLine("");
+        return line;
     }
 
     pub fn setTitle(self: *Term, title: []const u8) !void {

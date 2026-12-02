@@ -281,7 +281,9 @@ class Term:
         return "".join(chars[prefix_len:])
 
     def read_secure_line(self) -> str:
-        """无回显读取一行。"""
+        """无回显读取一行；非终端返回空串，与 console-rs 一致。"""
+        if not self._is_term:
+            return ""
         return key_mod.read_secure_line()
 
     def set_title(self, title: str) -> None:

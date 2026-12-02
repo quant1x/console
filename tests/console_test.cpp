@@ -790,12 +790,26 @@ void test_line_edit() {
         Term term = Term::read_write_pair(input, output);
         CHECK(term.read_line_initial_text("ab") == "");
     }
+    {
+        const std::string newline(1, char(10));
+        std::istringstream input("secret" + newline);
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_secure_line() == "secret");
+        CHECK(output.str() == "\n");
+    }
+    {
+        std::ostringstream output;
+        Term term(output, false, TermTarget::Stdout, 1);
+        CHECK(term.read_secure_line().empty());
+    }
     detail::set_terminal_for_test(std::nullopt);
     {
-        std::istringstream input(std::string("x") + std::string(1, char(13)));
+        std::istringstream input("x\r");
         std::ostringstream output;
         Term term = Term::read_write_pair(input, output);
         CHECK(term.read_line_initial_text("a") == "");
+        CHECK(term.read_secure_line().empty());
         CHECK(output.str().empty());
     }
 }
