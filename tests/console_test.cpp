@@ -17,6 +17,7 @@
 #include "console/color.h"
 #include "console/emoji.h"
 #include "console/stream.h"
+#include "console/key.h"
 #include "console/term.h"
 #include "console/width.h"
 
@@ -549,6 +550,54 @@ void test_term() {
     (void)detail::terminal_size(1);
 }
 
+void test_key() {
+    using namespace console;
+    {
+        std::istringstream input("a");
+        CHECK(read_char(input) == 'a');
+        CHECK(read_char(input) == 0);
+    }
+    const std::vector<std::pair<char, KeyKind>> cases = {
+        {char(13), KeyKind::Enter}, {char(10), KeyKind::Enter}, {char(27), KeyKind::Escape},
+        {char(127), KeyKind::Backspace}, {char(8), KeyKind::Backspace}, {char(9), KeyKind::Tab},
+        {char(3), KeyKind::CtrlC}, {char(1), KeyKind::Unknown},
+    };
+    for (const auto &[raw, kind] : cases) {
+        std::istringstream input(std::string(1, raw));
+        const auto key = read_key(input);
+        CHECK(key.has_value() && key->kind == kind);
+    }
+    {
+        std::istringstream input("A");
+        const auto key = read_key(input);
+        CHECK(key.has_value() && key->kind == KeyKind::Char && key->ch == 'A');
+        CHECK(!read_key(input).has_value());
+    }
+    {
+        const std::string newline(1, char(10));
+        std::istringstream input("abc" + newline + "rest");
+        CHECK(read_line(input) == "abc");
+        std::istringstream crlf("abc" + std::string(1, char(13)) + newline);
+        CHECK(read_line(crlf) == "abc");
+        std::istringstream eof("abc");
+        CHECK(read_line(eof) == "abc");
+        std::istringstream done("");
+        CHECK(read_line(done).empty());
+    }
+    {
+        std::istringstream input("a" + std::string(1, char(10)) + "line" + std::string(1, char(10)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_char() == 'a');
+        CHECK(term.read_key()->kind == KeyKind::Enter);
+        CHECK(term.read_line() == "line");
+        Term no_reader(output);
+        CHECK(no_reader.read_char() == 0);
+        CHECK(!no_reader.read_key().has_value());
+        CHECK(no_reader.read_line().empty());
+    }
+}
+
 void test_parity(const std::string &path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) {
@@ -607,6 +656,7 @@ int main(int argc, char **argv) {
     test_styled_object_edges();
     test_ansi_edges();
     test_term();
+    test_key();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {

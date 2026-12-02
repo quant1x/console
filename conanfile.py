@@ -63,6 +63,8 @@ class ConsoleRecipe(ConanFile):
         "console/color.cpp",
         "console/emoji.h",
         "console/emoji.cpp",
+        "console/key.h",
+        "console/key.cpp",
         "console/stream.h",
         "console/stream.cpp",
         "console/term.h",

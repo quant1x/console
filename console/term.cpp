@@ -280,6 +280,27 @@ void Term::hide_cursor() {
     write_str("\x1b[?25l");
 }
 
+char Term::read_char() {
+    if (reader_ == nullptr) {
+        return 0;
+    }
+    return console::read_char(*reader_);
+}
+
+std::optional<Key> Term::read_key() {
+    if (reader_ == nullptr) {
+        return std::nullopt;
+    }
+    return console::read_key(*reader_);
+}
+
+std::string Term::read_line() {
+    if (reader_ == nullptr) {
+        return {};
+    }
+    return console::read_line(*reader_);
+}
+
 bool is_dumb() {
     const char *term = std::getenv("TERM");
     return detail::is_dumb_for(term != nullptr, term == nullptr ? "" : std::string_view(term));

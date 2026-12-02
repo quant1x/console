@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "console/color.h"
+#include "console/key.h"
 
 namespace console {
 
@@ -79,6 +80,10 @@ public:
     void set_title(std::string_view title);
     void show_cursor();
     void hide_cursor();
+
+    char                read_char();
+    std::optional<Key>  read_key();
+    std::string         read_line();
 
 private:
     std::ostream       *writer_;

@@ -14,6 +14,7 @@ add_library(console STATIC
     console/ansi.cpp
     console/color.cpp
     console/emoji.cpp
+    console/key.cpp
     console/stream.cpp
     console/term.cpp
     console/width.cpp
