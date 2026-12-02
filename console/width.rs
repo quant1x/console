@@ -418,5 +418,90 @@ mod tests {
         let out = truncate(&format!("{RED}abcdef{RESET}"), 4);
         assert_eq!(out, format!("{RED}abc…{RESET}"));
         assert_eq!(measure_text_width(&out), 4);
+        assert_eq!(
+            truncate_with(&format!("{RED}abcdef"), 3, RESET),
+            format!("{RED}abc{RESET}")
+        );
+    }
+
+    #[test]
+    fn width_instance_str_and_ansi_str() {
+        assert_eq!(DEFAULT_WIDTH.str("a中"), 3);
+        assert_eq!(DEFAULT_WIDTH.ansi_str(&format!("{RED}a中{RESET}")), 3);
+    }
+
+    #[test]
+    fn pad_exact_and_center_right_truncation() {
+        assert_eq!(pad_and_truncate("abc", 3, Align::Left, true), "abc");
+        assert_eq!(pad_and_truncate("abcdef", 3, Align::Center, true), "bcd");
+        assert_eq!(pad_and_truncate("abcdef", 3, Align::Right, true), "def");
+    }
+
+    #[test]
+    fn transition_table_matches_spec() {
+        for esc in ['\x1b', '\u{9b}'] {
+            assert_eq!(transition(ANSI_START, esc), ANSI_S1);
+            assert_eq!(transition(ANSI_S1, esc), ANSI_TRAP);
+        }
+        for c in ['(', ')'] {
+            assert_eq!(transition(ANSI_S1, c), ANSI_S2);
+            assert_eq!(transition(ANSI_S2, c), ANSI_S4);
+            assert_eq!(transition(ANSI_S4, c), ANSI_S4);
+            assert_eq!(transition(ANSI_S3, c), ANSI_TRAP);
+        }
+        for state in [ANSI_S1, ANSI_S2, ANSI_S4] {
+            assert_eq!(transition(state, ';'), ANSI_S4);
+        }
+        for state in [ANSI_S5, ANSI_S6, ANSI_S7, ANSI_S8, ANSI_S10] {
+            assert_eq!(transition(state, ';'), ANSI_S10);
+        }
+        assert_eq!(transition(ANSI_S3, ';'), ANSI_TRAP);
+
+        for c in ['[', '#', '?'] {
+            assert_eq!(transition(ANSI_S1, c), ANSI_S4);
+            assert_eq!(transition(ANSI_S2, c), ANSI_S4);
+            assert_eq!(transition(ANSI_S4, c), ANSI_S4);
+            assert_eq!(transition(ANSI_S5, c), ANSI_TRAP);
+        }
+
+        for state in [ANSI_S1, ANSI_S4] {
+            assert_eq!(transition(state, '0'), ANSI_S5);
+        }
+        assert_eq!(transition(ANSI_S2, '0'), ANSI_S3);
+        assert_eq!(transition(ANSI_S5, '0'), ANSI_S6);
+        assert_eq!(transition(ANSI_S6, '0'), ANSI_S7);
+        assert_eq!(transition(ANSI_S7, '0'), ANSI_S8);
+        assert_eq!(transition(ANSI_S8, '0'), ANSI_S9);
+        assert_eq!(transition(ANSI_S10, '0'), ANSI_S5);
+        for state in [ANSI_START, ANSI_S3, ANSI_S9, ANSI_S11, ANSI_TRAP] {
+            assert_eq!(transition(state, '0'), ANSI_TRAP);
+        }
+
+        for state in [ANSI_S1, ANSI_S2, ANSI_S4, ANSI_S10] {
+            assert_eq!(transition(state, '9'), ANSI_S5);
+        }
+        assert_eq!(transition(ANSI_S5, '9'), ANSI_S6);
+        assert_eq!(transition(ANSI_S6, '9'), ANSI_S7);
+        assert_eq!(transition(ANSI_S7, '9'), ANSI_S8);
+        assert_eq!(transition(ANSI_S8, '9'), ANSI_S9);
+        for state in [ANSI_START, ANSI_S3, ANSI_S9, ANSI_S11, ANSI_TRAP] {
+            assert_eq!(transition(state, '9'), ANSI_TRAP);
+        }
+
+        for state in [
+            ANSI_S1, ANSI_S2, ANSI_S4, ANSI_S5, ANSI_S6, ANSI_S7, ANSI_S8, ANSI_S10,
+        ] {
+            assert_eq!(transition(state, 'm'), ANSI_S11);
+        }
+        for state in [ANSI_START, ANSI_S3, ANSI_S9, ANSI_S11, ANSI_TRAP] {
+            assert_eq!(transition(state, 'm'), ANSI_TRAP);
+        }
+
+        assert_eq!(transition(ANSI_S1, 'x'), ANSI_TRAP);
+        assert!(is_final_char('A'));
+        assert!(is_final_char('R'));
+        assert!(is_final_char('c'));
+        assert!(is_final_char('n'));
+        assert!(!is_final_char('x'));
     }
 }

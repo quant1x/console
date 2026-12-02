@@ -582,6 +582,14 @@ mod tests {
             mode_of(true, ColorChoice::Auto, &[("TERM", "screen-256color")]),
             ColorMode::Ansi256
         );
+        assert_eq!(
+            mode_of(
+                true,
+                ColorChoice::Auto,
+                &[("COLORTERM", "kitty"), ("TERM", "xterm")]
+            ),
+            ColorMode::Ansi16
+        );
     }
 
     #[test]
@@ -636,5 +644,162 @@ mod tests {
     fn color_supported_needs_tty() {
         assert!(color_supported(true));
         assert!(!color_supported(false));
+    }
+
+    #[test]
+    fn choice_as_str_covers_all_variants() {
+        assert_eq!(ColorChoice::Auto.as_str(), "auto");
+        assert_eq!(ColorChoice::Always.as_str(), "always");
+        assert_eq!(ColorChoice::Never.as_str(), "never");
+    }
+
+    #[test]
+    fn palette_helpers_cover_branches() {
+        assert_eq!(rgb_to_256(0, 0, 0), 16);
+        assert_eq!(rgb_to_256(255, 255, 255), 231);
+        assert_eq!(rgb_to_256(100, 100, 100), 241);
+        assert_eq!(rgb_to_256(95, 0, 0), 52);
+        assert_eq!(rgb_to_256(0, 95, 0), 22);
+        assert_eq!(rgb_to_256(0, 0, 95), 17);
+        assert_eq!(rgb_to_256(0, 0, 200), 20);
+        assert_eq!(rgb_to_256(47, 0, 0), 16);
+        assert_eq!(rgb_to_256(114, 0, 0), 52);
+
+        assert_eq!(rgb_256_to_rgb(1), (128, 0, 0));
+        assert_eq!(rgb_256_to_rgb(21), (0, 0, 255));
+        assert_eq!(rgb_256_to_rgb(231), (255, 255, 255));
+        assert_eq!(rgb_256_to_rgb(232), (8, 8, 8));
+        assert_eq!(rgb_256_to_rgb(255), (238, 238, 238));
+
+        assert_eq!(nearest_16((255, 0, 0)), 9);
+        assert_eq!(nearest_16((0, 0, 0)), 0);
+        assert_eq!(nearest_16((255, 255, 255)), 15);
+        assert_eq!(sgr_16(1, true), "31");
+        assert_eq!(sgr_16(9, true), "91");
+        assert_eq!(sgr_16(1, false), "41");
+        assert_eq!(sgr_16(9, false), "101");
+
+        assert_eq!(parse_hex("ff"), Some(255));
+        assert_eq!(parse_hex("f"), None);
+        assert_eq!(parse_hex("zz"), None);
+    }
+
+    #[test]
+    fn style_handles_every_mode_branch() {
+        assert!(
+            Style::new("42")
+                .render("x", ColorMode::Ansi16)
+                .starts_with("\x1b[3")
+        );
+        assert_eq!(
+            Style::new("42").render("x", ColorMode::Ansi256),
+            "\x1b[38;5;42mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("on_17").render("x", ColorMode::Ansi256),
+            "\x1b[48;5;17mx\x1b[0m"
+        );
+        assert!(
+            Style::new("on_17")
+                .render("x", ColorMode::Ansi16)
+                .starts_with("\x1b[4")
+        );
+
+        assert_eq!(
+            Style::new("on_red").render("x", ColorMode::Ansi256),
+            "\x1b[41mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("on_red").render("x", ColorMode::Ansi16),
+            "\x1b[41mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("on_bright.on_green").render("x", ColorMode::Ansi256),
+            "\x1b[48;5;10mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("on_bright.on_green").render("x", ColorMode::Ansi16),
+            "\x1b[102mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("on_#112233").render("x", ColorMode::Ansi256),
+            "\x1b[48;5;17mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("bright.red").render("x", ColorMode::Ansi256),
+            "\x1b[38;5;9mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("red").render("x", ColorMode::Ansi256),
+            "\x1b[31mx\x1b[0m"
+        );
+        assert_eq!(
+            Style::new("bold").render("x", ColorMode::TrueColor),
+            "\x1b[1mx\x1b[0m"
+        );
+    }
+
+    #[test]
+    fn invalid_spec_parts_are_dropped() {
+        for spec in [
+            "on_300",
+            "300",
+            "on_x",
+            "x",
+            "#12345",
+            "on_#11223",
+            "#gggggg",
+            "on_#gggggg",
+            "#12zz34",
+            "#1234zz",
+        ] {
+            assert_eq!(
+                Style::new(spec).render("x", ColorMode::TrueColor),
+                "x",
+                "{spec}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_named_color_and_attribute_is_recognized() {
+        for (name, code) in [
+            ("black", 30),
+            ("red", 31),
+            ("green", 32),
+            ("yellow", 33),
+            ("blue", 34),
+            ("magenta", 35),
+            ("cyan", 36),
+            ("white", 37),
+        ] {
+            assert_eq!(
+                Style::new(name).render("x", ColorMode::TrueColor),
+                format!("\x1b[{code}mx\x1b[0m")
+            );
+        }
+        for (name, code) in [
+            ("bold", 1),
+            ("dim", 2),
+            ("italic", 3),
+            ("underlined", 4),
+            ("blink", 5),
+            ("blink_fast", 6),
+            ("reverse", 7),
+            ("hidden", 8),
+            ("strikethrough", 9),
+        ] {
+            assert_eq!(
+                Style::new(name).render("x", ColorMode::TrueColor),
+                format!("\x1b[{code}mx\x1b[0m")
+            );
+        }
+    }
+
+    #[test]
+    fn accessor_and_debug() {
+        let style = Style::new("red");
+        assert_eq!(style.spec(), "red");
+        assert_eq!(format!("{style:?}"), "Style { spec: \"red\" }");
     }
 }
