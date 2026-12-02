@@ -4,6 +4,7 @@
 //! 终端抽象：写入、尺寸、光标与终端特性，语义对齐 console-rs `term.rs`。
 
 const std = @import("std");
+const builtin = @import("builtin");
 const style_mod = @import("style.zig");
 const emoji_mod = @import("emoji.zig");
 const key_mod = @import("key.zig");
@@ -22,15 +23,48 @@ pub fn setTerminalForTest(value: ?bool) void {
     terminal_override = value;
 }
 
+const win = struct {
+    const HANDLE = *anyopaque;
+    const COORD = extern struct { x: i16, y: i16 };
+    const SMALL_RECT = extern struct { left: i16, top: i16, right: i16, bottom: i16 };
+    const CONSOLE_SCREEN_BUFFER_INFO = extern struct {
+        size: COORD,
+        cursor: COORD,
+        attributes: u16,
+        window: SMALL_RECT,
+        maximum: COORD,
+    };
+    extern "kernel32" fn GetStdHandle(which: u32) callconv(.winapi) ?HANDLE;
+    extern "kernel32" fn GetConsoleMode(handle: HANDLE, mode: *u32) callconv(.winapi) c_int;
+    extern "kernel32" fn GetConsoleScreenBufferInfo(handle: HANDLE, info: *CONSOLE_SCREEN_BUFFER_INFO) callconv(.winapi) c_int;
+};
+
+fn windowsHandle(fd: i32) ?win.HANDLE {
+    const which: u32 = if (fd == 2) @bitCast(@as(i32, -12)) else @bitCast(@as(i32, -11));
+    return win.GetStdHandle(which);
+}
+
 fn isTerminalFd(fd: i32) bool {
-    _ = fd;
     if (terminal_override) |value| return value;
+    if (builtin.os.tag == .windows) {
+        const handle = windowsHandle(fd) orelse return false;
+        var mode: u32 = 0;
+        return win.GetConsoleMode(handle, &mode) != 0;
+    }
     return false;
 }
 
 fn terminalSize(fd: i32) ?[2]usize {
-    _ = fd;
-    return size_override;
+    if (size_override) |value| return value;
+    if (builtin.os.tag == .windows) {
+        const handle = windowsHandle(fd) orelse return null;
+        var info: win.CONSOLE_SCREEN_BUFFER_INFO = undefined;
+        if (win.GetConsoleScreenBufferInfo(handle, &info) == 0) return null;
+        const rows: usize = @intCast(info.window.bottom - info.window.top + 1);
+        const columns: usize = @intCast(info.window.right - info.window.left + 1);
+        return .{ rows, columns };
+    }
+    return null;
 }
 
 fn getEnv(name: [*:0]const u8) ?[]const u8 {
@@ -39,7 +73,6 @@ fn getEnv(name: [*:0]const u8) ?[]const u8 {
 }
 
 pub fn isDumb() bool {
-    const builtin = @import("builtin");
     const fallback: []const u8 = if (builtin.os.tag == .windows) "" else "dumb";
     const value = getEnv("TERM") orelse fallback;
     return std.mem.eql(u8, value, "dumb");
