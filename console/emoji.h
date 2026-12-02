@@ -13,23 +13,23 @@
 
 namespace console {
 
-/// 当前环境是否适合输出 emoji。
-bool wants_emoji();
+    /// 当前环境是否适合输出 emoji。
+    bool wants_emoji();
 
-/// 带回退文本的 emoji。
-class Emoji {
-public:
-    Emoji(std::string emoji, std::string fallback);
+    /// 带回退文本的 emoji。
+    class Emoji {
+    public:
+        Emoji(std::string emoji, std::string fallback);
 
-    [[nodiscard]] std::string str() const;
+        [[nodiscard]] std::string str() const;
 
-private:
-    std::string emoji_;
-    std::string fallback_;
-};
+    private:
+        std::string emoji_;
+        std::string fallback_;
+    };
 
-std::ostream &operator<<(std::ostream &os, const Emoji &emoji);
+    std::ostream &operator<<(std::ostream &os, const Emoji &emoji);
 
-} // namespace console
+}  // namespace console
 
-#endif // CONSOLE_EMOJI_H
+#endif  // CONSOLE_EMOJI_H

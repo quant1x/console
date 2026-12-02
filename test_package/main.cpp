@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 #include <iostream>
-#include <string>
-
 #include <sstream>
+#include <string>
 
 #include "console/color.h"
 #include "console/key.h"

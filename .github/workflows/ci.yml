@@ -96,7 +96,9 @@ jobs:
       - name: 安装 clang 与 clang-tidy
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang clang-tidy ninja-build
+          sudo apt-get install -y clang clang-format clang-tidy ninja-build
+      - name: 格式检查
+        run: clang-format --dry-run --Werror console/*.cpp console/*.h tests/console_test.cpp test_package/main.cpp
       - name: 生成编译数据库
         run: cmake -S . -B build-cpp -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
       - name: clang-tidy

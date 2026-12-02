@@ -1,6 +1,9 @@
 // Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 // SPDX-License-Identifier: MIT
 
+// 生成文件，保持原样。
+// clang-format off
+
 // Generated from Rust unicode-width 0.2.2 (MIT OR Apache-2.0).
 // 仅取 kWidths（每段给出 width 与 width_cjk），emoji 表保留以便后续扩展。 (the exact crate/version used by
 // indicatif 0.18.6).  kWidths stores (width, width_cjk); the emoji tables
