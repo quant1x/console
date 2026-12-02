@@ -96,7 +96,9 @@ class ConsoleRecipe(ConanFile):
     def package(self):
         package_folder = self.package_folder
         assert package_folder is not None
-        copy(self, "*.h", os.path.join(self.source_folder, "console"), os.path.join(package_folder, "include", "console"))
+        copy(
+            self, "*.h", os.path.join(self.source_folder, "console"), os.path.join(package_folder, "include", "console")
+        )
         copy(self, "LICENSE", self.source_folder, os.path.join(package_folder, "share", "licenses", "quant1x-console"))
         copy(self, "*.lib", self.build_folder, os.path.join(package_folder, "lib"), keep_path=False)
         copy(self, "*.a", self.build_folder, os.path.join(package_folder, "lib"), keep_path=False)
