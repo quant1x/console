@@ -24,6 +24,8 @@ stdin 回显后读取；非终端一律返回空串。
 非终端（后台服务 / 守护进程）下的读操作与 console-rs 一致：`read_char` 报错、
 `read_key` 返回 UNKNOWN、`read_line` 返回空串，不会阻塞。
 
+`read_key_raw` 与 `read_key` 等价：本实现不把 Ctrl-C 转成 SIGINT，两者都返回 `CTRL_C`。
+
 Phase 1a 的工具层覆盖：`Style` / `Color` / `Attribute` / `StyledObject`、颜色开关
 （`CLICOLOR` / `CLICOLOR_FORCE` / `NO_COLOR`）、`measure_text_width`、
 `truncate_str`、`pad_str*`、`strip_ansi_codes`、`AnsiCodeIterator`、`Emoji`。

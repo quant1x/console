@@ -131,3 +131,14 @@ func TestTermReadCharSkipsOtherKeys(t *testing.T) {
 		t.Fatal(value, err)
 	}
 }
+
+func TestTermReadKeyRaw(t *testing.T) {
+	term := newTerm(&fakeWriter{}, strings.NewReader("A"), false, targetReadWritePair, nil, true)
+	if key, err := term.ReadKeyRaw(); err != nil || key.Kind != KeyChar || key.Char != 'A' {
+		t.Fatal(key, err)
+	}
+	plain := NewTerm(&fakeWriter{})
+	if key, err := plain.ReadKeyRaw(); err != nil || key.Kind != KeyUnknown {
+		t.Fatal(key, err)
+	}
+}

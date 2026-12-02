@@ -413,6 +413,15 @@ test "term input" {
     defer skip_term.deinit();
     try std.testing.expectEqual(@as(u21, '\n'), try skip_term.readChar());
 
+    var raw_input = std.Io.Reader.fixed("A");
+    var raw_output = std.Io.Writer.Allocating.init(allocator);
+    defer raw_output.deinit();
+    var raw_term = termmod.Term.init(allocator, &raw_output.writer, false, .read_write_pair, 3, &raw_input);
+    defer raw_term.deinit();
+    const raw_key = try raw_term.readKeyRaw();
+    try std.testing.expectEqual(keymod.KeyKind.char, raw_key.kind);
+    try std.testing.expectEqual(@as(u21, 'A'), raw_key.ch);
+
     var empty = std.Io.Writer.Allocating.init(allocator);
     defer empty.deinit();
     var bare = termmod.Term.init(allocator, &empty.writer, false, .stdout, 3, null);
@@ -429,6 +438,7 @@ test "term input" {
     defer plain.deinit();
     try std.testing.expectError(error.NotATerminal, plain.readChar());
     try std.testing.expectEqual(keymod.KeyKind.unknown, (try plain.readKey()).kind);
+    try std.testing.expectEqual(keymod.KeyKind.unknown, (try plain.readKeyRaw()).kind);
     const empty_line = try plain.readLine(allocator);
     defer allocator.free(empty_line);
     try std.testing.expectEqualStrings("", empty_line);

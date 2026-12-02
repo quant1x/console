@@ -95,6 +95,12 @@ class TermInputTest(unittest.TestCase):
         term = Term(TtyStream(), reader=io.StringIO("\x1b[A\r"))
         self.assertEqual(term.read_char(), "\n")
 
+    def test_read_key_raw(self) -> None:
+        term = Term(TtyStream(), reader=io.StringIO("A"))
+        self.assertEqual(term.read_key_raw(), Key(KeyKind.CHAR, "A"))
+        plain = Term(io.StringIO(), reader=io.StringIO("A"))
+        self.assertIs(plain.read_key_raw().kind, KeyKind.UNKNOWN)
+
     def test_non_terminal_input(self) -> None:
         term = Term(io.StringIO(), reader=io.StringIO("a"))
         with self.assertRaises(OSError):

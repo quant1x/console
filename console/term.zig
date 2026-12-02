@@ -275,6 +275,11 @@ pub const Term = struct {
         return key_mod.readKey(reader);
     }
 
+    /// 读取一个按键（raw）；本实现不把 Ctrl-C 转成信号，与 readKey 等价。
+    pub fn readKeyRaw(self: *Term) !key_mod.Key {
+        return self.readKey();
+    }
+
     /// 读取一行；非终端返回空串。
     pub fn readLine(self: *Term, allocator: std.mem.Allocator) ![]u8 {
         return self.readLineInitialText(allocator, "");

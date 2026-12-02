@@ -252,6 +252,10 @@ class Term:
             raise OSError("终端未提供输入流")
         return key_mod.read_key(self._reader)
 
+    def read_key_raw(self) -> "key_mod.Key":
+        """读取一个按键（raw）；本实现不把 Ctrl-C 转成信号，与 `read_key` 等价。"""
+        return self.read_key()
+
     def read_line(self) -> str:
         """读取一行；非终端返回空串，与 console-rs 一致。"""
         return self.read_line_initial_text("")

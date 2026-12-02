@@ -274,6 +274,11 @@ func (t *Term) ReadKey() (Key, error) {
 	return ReadKey(t.input)
 }
 
+// ReadKeyRaw 读取一个按键（raw）；本实现不把 Ctrl-C 转成信号，与 ReadKey 等价。
+func (t *Term) ReadKeyRaw() (Key, error) {
+	return t.ReadKey()
+}
+
 // ReadLine 读取一行；非终端返回空串。
 func (t *Term) ReadLine() (string, error) {
 	return t.ReadLineInitialText("")

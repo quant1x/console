@@ -87,6 +87,7 @@ namespace console {
 
         char32_t           read_char();
         std::optional<Key> read_key();
+        std::optional<Key> read_key_raw();
         std::string        read_line();
 
         /// 带初始文本读取一行，返回初始文本之后新输入的文本；非终端返回空串。

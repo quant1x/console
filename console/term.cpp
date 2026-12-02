@@ -357,6 +357,10 @@ namespace console {
         return console::read_key(*reader_);
     }
 
+    std::optional<Key> Term::read_key_raw() {
+        return read_key();
+    }
+
     std::string Term::read_line() {
         return read_line_initial_text("");
     }

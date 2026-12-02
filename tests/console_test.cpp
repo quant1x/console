@@ -779,6 +779,13 @@ namespace {
             CHECK(no_reader.read_line().empty());
         }
         {
+            std::istringstream input("A");
+            std::ostringstream output;
+            Term               term = Term::read_write_pair(input, output);
+            const auto         key  = term.read_key_raw();
+            CHECK(key.has_value() && key->kind == KeyKind::Char && key->ch == U'A');
+        }
+        {
             std::istringstream input("\x1b[A" + std::string(1, char(13)));
             std::ostringstream output;
             Term               term = Term::read_write_pair(input, output);
@@ -791,6 +798,7 @@ namespace {
             Term               term = Term::read_write_pair(input, output);
             CHECK(term.read_char() == 0);
             CHECK(term.read_key()->kind == KeyKind::Unknown);
+            CHECK(term.read_key_raw()->kind == KeyKind::Unknown);
             CHECK(term.read_line().empty());
         }
     }
