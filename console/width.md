@@ -73,3 +73,19 @@
 
 Rust 的宽度表来自 `unicode-width 0.2`，Python 用 `unicodedata` 加规则。ASCII、CJK、
 emoji 与组合字符一致；极少数连字或未分配码点可能不同。
+
+## Go / C++ / Zig 对应
+
+| 语义 | Go | C++ | Zig |
+| --- | --- | --- | --- |
+| 测可见宽度 | `MeasureTextWidth` | `measure_text_width` | `measureTextWidth` |
+| 单字符 | `CharWidth` / `CharWidthWith` | `char_width` | `charWidth` / `charWidthWith` |
+| 字符串 | `StrWidth` / `StrWidthWith` | `str_width` | `strWidth` / `strWidthWith` |
+| 分段 | `AnsiSegments` | `ansi_segments` | `ansiSegments` |
+| 切片 | `AnsiSlice` | `ansi_slice` | `ansiSlice` |
+| 补白 | `PadAndTruncate` | `pad_and_truncate` | `padAndTruncate` |
+| 截断 | `Truncate` / `TruncateWith` | `truncate` / `truncate_with` | `truncate` / `truncateWith` |
+| CJK 开关 | `SetDefaultCJK` | `set_default_cjk` | `setDefaultCjk` |
+
+Go 的宽度口径来自 `go-runewidth` 的窄/CJK 两套 Condition；C++ 与 Zig 直接使用
+`unicode-width 0.2.2` 的区间表。

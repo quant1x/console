@@ -86,3 +86,13 @@
 | `color_supported(stream, env)` | `color_supported(is_tty)` |
 | `Style(spec).render(text, mode=TRUECOLOR)` | `Style::new(spec).render(text, mode)`（无默认参数） |
 | `apply_ansi_style(text, spec, mode=TRUECOLOR)` | `apply_ansi_style(text, spec, mode)` |
+
+## Go / C++ / Zig 对应
+
+| 语义 | Go | C++ | Zig |
+| --- | --- | --- | --- |
+| 着色开关 | `ColorAuto` / `ColorAlways` / `ColorNever` | `ColorChoice::Auto` / `Always` / `Never` | `.auto` / `.always` / `.never` |
+| 色深 | `ColorNone` / `ColorANSI16` / `ColorANSI256` / `ColorTrueColor` | `ColorMode::None` / `Ansi16` / `Ansi256` / `TrueColor` | `.none` / `.ansi16` / `.ansi256` / `.true_color` |
+| 探测 | `DetectColorMode` / `DetectColorModeWith` | `detect_color_mode` / `detect_color_mode_with` | `detectColorMode` / `detectColorModeWith` |
+| 样式 | `NewStyle(spec).Render(text, mode)` | `Style(spec).render(text, mode)` | `Style.init(spec).render(allocator, text, mode)` |
+| 函数式入口 | `ApplyANSIStyle` | `apply_ansi_style` | `applyAnsiStyle` |
