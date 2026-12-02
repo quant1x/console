@@ -195,3 +195,16 @@ pub fn stripAnsiCodes(allocator: std.mem.Allocator, text: []const u8) ![]u8 {
     }
     return out.toOwnedSlice(allocator);
 }
+
+/// 只输出非 ANSI 部分的包装。
+pub const WithoutAnsi = struct {
+    text: []const u8,
+
+    pub fn init(text: []const u8) WithoutAnsi {
+        return .{ .text = text };
+    }
+
+    pub fn str(self: WithoutAnsi, allocator: std.mem.Allocator) ![]u8 {
+        return stripAnsiCodes(allocator, self.text);
+    }
+};

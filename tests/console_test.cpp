@@ -557,6 +557,31 @@ void test_key() {
         CHECK(read_char(input) == 'a');
         CHECK(read_char(input) == 0);
     }
+    {
+        std::istringstream input("aé中😀");
+        CHECK(read_char(input) == U'a');
+        CHECK(read_char(input) == U'é');
+        CHECK(read_char(input) == U'中');
+        CHECK(read_char(input) == U'😀');
+        CHECK(read_char(input) == 0);
+    }
+    {
+        std::istringstream invalid("\x80");
+        CHECK(read_char(invalid) == 0xFFFD);
+        std::istringstream truncated("\xE4");
+        CHECK(read_char(truncated) == 0xFFFD);
+        std::istringstream broken("\xE4" "a");
+        CHECK(read_char(broken) == 0xFFFD);
+        std::istringstream control("\xC2\x85");
+        const auto key = read_key(control);
+        CHECK(key.has_value() && key->kind == KeyKind::Unknown);
+    }
+    {
+        std::istringstream input("中");
+        const auto key = read_key(input);
+        CHECK(key.has_value() && key->kind == KeyKind::Char && key->ch == U'中');
+        CHECK(encode_char(U'中') == "中");
+    }
     const std::vector<std::pair<char, KeyKind>> cases = {
         {char(13), KeyKind::Enter}, {char(10), KeyKind::Enter}, {char(27), KeyKind::Escape},
         {char(127), KeyKind::Backspace}, {char(8), KeyKind::Backspace}, {char(9), KeyKind::Tab},
@@ -665,6 +690,48 @@ void test_parity(const std::string &path) {
     CHECK(count > 0);
 }
 
+/// KeyKind 在对拍语料里的名字，顺序与枚举一致。
+const char *key_kind_names[] = {
+    "unknown", "arrow_left", "arrow_right", "arrow_up", "arrow_down", "enter",  "escape",
+    "backspace", "home",     "end",         "tab",      "back_tab",   "alt",    "del",
+    "shift",     "insert",   "page_up",     "page_down", "char",      "ctrl_c",
+};
+
+void test_parity_keys(const std::string &path) {
+    std::ifstream in(path, std::ios::binary);
+    if (!in) {
+        std::cerr << "无法打开按键语料: " << path << '\n';
+        ++g_failures;
+        return;
+    }
+    std::string line;
+    int         line_no = 0;
+    std::size_t count   = 0;
+    while (std::getline(in, line)) {
+        ++line_no;
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (line.empty() || line[0] == '#') {
+            continue;
+        }
+        const auto tab = line.find('\t');
+        if (tab == std::string::npos) {
+            std::cerr << "第 " << line_no << " 行列数不对\n";
+            ++g_failures;
+            continue;
+        }
+        std::istringstream input(hex_decode(line.substr(0, tab)));
+        const console::Key  key = console::read_key(input).value_or(console::Key{});
+        if (std::string(key_kind_names[static_cast<int>(key.kind)]) != line.substr(tab + 1)) {
+            std::cerr << "第 " << line_no << " 行按键对拍失败\n";
+            ++g_failures;
+        }
+        ++count;
+    }
+    CHECK(count > 0);
+}
+
 } // namespace
 
 void test_line_edit() {
@@ -678,6 +745,26 @@ void test_line_edit() {
         CHECK(term.is_term());
         CHECK(term.read_line_initial_text("ab") == "");
         CHECK(output.str() == "abc\x1b[1D\x1b[0K\nab");
+    }
+    {
+        std::istringstream input(std::string("中") + std::string(1, char(127)) + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("") == "");
+        CHECK(output.str() == "中\x1b[2D\x1b[0K\n");
+    }
+    {
+        std::istringstream input(std::string("xy") + std::string(1, char(127)) + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("a") == "x");
+    }
+    {
+        std::istringstream input(std::string("é😀") + std::string(1, char(13)));
+        std::ostringstream output;
+        Term term = Term::read_write_pair(input, output);
+        CHECK(term.read_line_initial_text("a") == "é😀");
+        CHECK(output.str() == "aé😀\na");
     }
     {
         std::istringstream input(std::string("x") + std::string(1, char(13)) + "y");
@@ -727,6 +814,14 @@ int main(int argc, char **argv) {
     test_line_edit();
     if (argc > 1) {
         test_parity(argv[1]);
+        std::string dir(argv[1]);
+        const auto  pos = dir.find_last_of("/\\");
+        if (pos != std::string::npos) {
+            dir.erase(pos + 1);
+        } else {
+            dir.clear();
+        }
+        test_parity_keys(dir + "parity_keys_python.tsv");
     } else {
         std::cerr << "缺少对拍语料路径参数\n";
         ++g_failures;

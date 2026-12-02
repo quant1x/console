@@ -63,6 +63,11 @@ test "ansi edge inputs" {
         defer iterator.deinit(allocator);
         while (iterator.next()) |_| {}
     }
+    {
+        const text = try ansi.WithoutAnsi.init(&[_]u8{ E, '[', '3', '1', 'm', 'o', 'k' }).str(allocator);
+        defer allocator.free(text);
+        try std.testing.expectEqualStrings("ok", text);
+    }
 }
 
 test "style builders and dotted specs" {
@@ -311,7 +316,7 @@ test "key basics" {
     const allocator = std.testing.allocator;
     {
         var reader = std.Io.Reader.fixed("a");
-        try std.testing.expectEqual(@as(u8, 'a'), try keymod.readChar(&reader));
+        try std.testing.expectEqual(@as(u21, 'a'), try keymod.readChar(&reader));
         try std.testing.expectError(error.EndOfStream, keymod.readChar(&reader));
     }
     const cases = [_]struct { []const u8, keymod.KeyKind }{
@@ -327,8 +332,30 @@ test "key basics" {
         var reader = std.Io.Reader.fixed("A");
         const key = try keymod.readKey(&reader);
         try std.testing.expectEqual(keymod.KeyKind.char, key.kind);
-        try std.testing.expectEqual(@as(u8, 'A'), key.ch);
+        try std.testing.expectEqual(@as(u21, 'A'), key.ch);
         try std.testing.expectError(error.EndOfStream, keymod.readKey(&reader));
+    }
+    {
+        var reader = std.Io.Reader.fixed("a\u{e9}\u{4e2d}\u{1f600}");
+        try std.testing.expectEqual(@as(u21, 'a'), try keymod.readChar(&reader));
+        try std.testing.expectEqual(@as(u21, 0xE9), try keymod.readChar(&reader));
+        try std.testing.expectEqual(@as(u21, 0x4E2D), try keymod.readChar(&reader));
+        try std.testing.expectEqual(@as(u21, 0x1F600), try keymod.readChar(&reader));
+        try std.testing.expectError(error.EndOfStream, keymod.readChar(&reader));
+    }
+    {
+        var invalid = [_]u8{0x80};
+        var reader = std.Io.Reader.fixed(&invalid);
+        try std.testing.expectEqual(@as(u21, 0xFFFD), try keymod.readChar(&reader));
+        var truncated = [_]u8{0xE4};
+        var truncated_reader = std.Io.Reader.fixed(&truncated);
+        try std.testing.expectError(error.EndOfStream, keymod.readChar(&truncated_reader));
+        var broken = [_]u8{ 0xC3, 'A' };
+        var broken_reader = std.Io.Reader.fixed(&broken);
+        try std.testing.expectEqual(@as(u21, 0xFFFD), try keymod.readChar(&broken_reader));
+        var control = [_]u8{ 0xC2, 0x85 };
+        var control_reader = std.Io.Reader.fixed(&control);
+        try std.testing.expectEqual(keymod.KeyKind.unknown, (try keymod.readKey(&control_reader)).kind);
     }
     const sequences = [_]struct { []const u8, keymod.KeyKind }{
         .{ "[A", .arrow_up },   .{ "[B", .arrow_down }, .{ "[C", .arrow_right },
@@ -371,7 +398,7 @@ test "term input" {
     defer output.deinit();
     var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 3, &input);
     defer term.deinit();
-    try std.testing.expectEqual(@as(u8, 'a'), try term.readChar());
+    try std.testing.expectEqual(@as(u21, 'a'), try term.readChar());
     try std.testing.expectEqual(keymod.KeyKind.enter, (try term.readKey()).kind);
     const line = try term.readLine(allocator);
     defer allocator.free(line);
@@ -411,6 +438,30 @@ test "line edit" {
         defer allocator.free(typed);
         try std.testing.expectEqualStrings("", typed);
         try std.testing.expectEqualStrings("abc\x1b[1D\x1b[0K\nab", output.written());
+    }
+    {
+        var keys = [_]u8{ 0xE4, 0xB8, 0xAD, 127, 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("", typed);
+        try std.testing.expectEqualStrings("中\x1b[2D\x1b[0K\n", output.written());
+    }
+    {
+        var keys = [_]u8{ 0xC3, 0xA9, 0xF0, 0x9F, 0x98, 0x80, 13 };
+        var output = std.Io.Writer.Allocating.init(allocator);
+        defer output.deinit();
+        var input = std.Io.Reader.fixed(&keys);
+        var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 1, &input);
+        defer term.deinit();
+        const typed = try term.readLineInitialText(allocator, "a");
+        defer allocator.free(typed);
+        try std.testing.expectEqualStrings("é😀", typed);
+        try std.testing.expectEqualStrings("aé😀\na", output.written());
     }
     {
         var keys = [_]u8{ 'x', 13, 'y' };

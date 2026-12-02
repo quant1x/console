@@ -24,6 +24,7 @@ func TestReadKey(t *testing.T) {
 	cases := map[rune]KeyKind{
 		'\r': KeyEnter, '\n': KeyEnter, 0x1b: KeyEscape,
 		0x7f: KeyBackspace, '\b': KeyBackspace, '\t': KeyTab, 0x03: KeyCtrlC, 0x01: KeyUnknown,
+		0x85: KeyUnknown, '中': KeyChar,
 	}
 	for raw, kind := range cases {
 		key, err := ReadKey(bufio.NewReader(strings.NewReader(string(raw))))

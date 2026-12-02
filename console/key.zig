@@ -30,14 +30,19 @@ pub const KeyKind = enum {
 
 pub const Key = struct {
     kind: KeyKind,
-    ch: u8 = 0,
+    ch: u21 = 0,
 };
 
-pub fn readChar(reader: *std.Io.Reader) !u8 {
-    var buffer: [1]u8 = undefined;
-    const count = try reader.readSliceShort(&buffer);
+pub fn readChar(reader: *std.Io.Reader) !u21 {
+    var buffer: [4]u8 = undefined;
+    const count = try reader.readSliceShort(buffer[0..1]);
     if (count == 0) return error.EndOfStream;
-    return buffer[0];
+    const first = buffer[0];
+    if (first < 0x80) return first;
+    const size = std.unicode.utf8ByteSequenceLength(first) catch return 0xFFFD;
+    const rest = try reader.readSliceShort(buffer[1..size]);
+    if (rest < size - 1) return error.EndOfStream;
+    return std.unicode.utf8Decode(buffer[0..size]) catch 0xFFFD;
 }
 
 fn csiKey(ch: u8) KeyKind {
@@ -67,7 +72,7 @@ fn readEscape(reader: *std.Io.Reader) Key {
     const prefix = readChar(reader) catch return .{ .kind = .escape };
     if (prefix == 'O') {
         const final = readChar(reader) catch return .{ .kind = .unknown };
-        return .{ .kind = csiKey(final) };
+        return .{ .kind = csiKey(@truncate(final)) };
     }
     if (prefix != '[') return .{ .kind = .unknown };
     var params: [32]u8 = undefined;
@@ -76,10 +81,10 @@ fn readEscape(reader: *std.Io.Reader) Key {
         const ch = readChar(reader) catch return .{ .kind = .unknown };
         if ((ch >= 'A' and ch <= 'Z') or (ch >= 'a' and ch <= 'z') or ch == '~') {
             if (ch == '~') return .{ .kind = csiTildeKey(params[0..len]) };
-            return .{ .kind = csiKey(ch) };
+            return .{ .kind = csiKey(@truncate(ch)) };
         }
         if (len < params.len) {
-            params[len] = ch;
+            params[len] = @truncate(ch);
             len += 1;
         }
     }
@@ -93,7 +98,7 @@ pub fn readKey(reader: *std.Io.Reader) !Key {
         0x7F, 0x08 => .{ .kind = .backspace },
         '\t' => .{ .kind = .tab },
         0x03 => .{ .kind = .ctrl_c },
-        0x20...0x7E => .{ .kind = .char, .ch = value },
+        0x20...0x7E, 0xA0...0x10FFFF => .{ .kind = .char, .ch = value },
         else => .{ .kind = .unknown },
     };
 }

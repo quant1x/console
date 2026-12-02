@@ -4,6 +4,7 @@
 
 """对拍：按 console-rs 生成的 tests/parity_cases.tsv 校验 Python spec。"""
 
+import io
 import unittest
 from pathlib import Path
 
@@ -15,8 +16,10 @@ from console import (
     strip_ansi_codes,
     truncate_str,
 )
+from console.key import read_key
 
 _CASES = Path(__file__).resolve().parents[1] / "tests" / "parity_cases_console_rs.tsv"
+_KEYS = Path(__file__).resolve().parents[1] / "tests" / "parity_keys_python.tsv"
 _ALIGN = {"l": Alignment.LEFT, "c": Alignment.CENTER, "r": Alignment.RIGHT}
 
 
@@ -47,6 +50,17 @@ class ParityTest(unittest.TestCase):
                 continue
             op, raw, a, b, c, expected = line.split("\t")
             self.assertEqual(_run(op, _decode(raw), a, b, c), _decode(expected), f"第 {line_no} 行")
+            count += 1
+        self.assertGreater(count, 0)
+
+    def test_key_cases(self) -> None:
+        count = 0
+        for line_no, line in enumerate(_KEYS.read_text(encoding="utf-8").splitlines(), start=1):
+            if not line or line.startswith("#"):
+                continue
+            raw, expected = line.split("\t")
+            key = read_key(io.StringIO(bytes.fromhex(raw).decode("utf-8")))
+            self.assertEqual(key.kind.value, expected, f"第 {line_no} 行")
             count += 1
         self.assertGreater(count, 0)
 

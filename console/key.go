@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io"
 	"strings"
+	"unicode"
 )
 
 // KeyKind 是按键类别。
@@ -123,7 +124,7 @@ func ReadKey(reader *bufio.Reader) (Key, error) {
 	case 0x03:
 		return Key{Kind: KeyCtrlC}, nil
 	}
-	if value >= 0x20 && value != 0x7f {
+	if value >= 0x20 && unicode.IsPrint(value) {
 		return Key{Kind: KeyChar, Char: value}, nil
 	}
 	return Key{Kind: KeyUnknown}, nil

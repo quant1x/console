@@ -39,12 +39,15 @@ enum class KeyKind {
 
 /// 一次按键。
 struct Key {
-    KeyKind kind = KeyKind::Unknown;
-    char    ch   = 0;
+    KeyKind  kind = KeyKind::Unknown;
+    char32_t ch   = 0;
 };
 
-/// 读取一个字符；EOF 返回 0。
-char read_char(std::istream &reader);
+/// 读取一个字符（UTF-8 解码）；EOF 返回 0。
+char32_t read_char(std::istream &reader);
+
+/// 把一个码点编码为 UTF-8。
+std::string encode_char(char32_t codepoint);
 
 /// 读取一个按键（单字符级别）；EOF 为空。
 std::optional<Key> read_key(std::istream &reader);

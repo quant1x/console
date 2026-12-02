@@ -91,6 +91,21 @@ func StripAnsiCodes(s string) string {
 	return b.String()
 }
 
+// WithoutAnsi 包装字符串，取内容时剥离 ANSI。
+type WithoutAnsi struct {
+	text string
+}
+
+// NewWithoutAnsi 构造 WithoutAnsi。
+func NewWithoutAnsi(text string) WithoutAnsi {
+	return WithoutAnsi{text: text}
+}
+
+// String 返回剥离 ANSI 后的内容。
+func (w WithoutAnsi) String() string {
+	return StripAnsiCodes(w.text)
+}
+
 func isFinalChar(c byte) bool {
 	return (c >= '@' && c <= 'Z') || (c >= '`' && c <= '~') || strings.IndexByte("=><", c) >= 0
 }

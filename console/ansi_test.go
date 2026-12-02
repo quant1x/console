@@ -3,7 +3,10 @@
 
 package console
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestStripAnsi(t *testing.T) {
 	cases := map[string]string{
@@ -27,6 +30,15 @@ func TestStripAnsi(t *testing.T) {
 		if got := StripAnsiCodes(input); got != want {
 			t.Errorf("StripAnsiCodes(%q) = %q, want %q", input, got, want)
 		}
+	}
+}
+
+func TestWithoutAnsi(t *testing.T) {
+	if got := NewWithoutAnsi("\x1b[31m红\x1b[0m").String(); got != "红" {
+		t.Fatalf("WithoutAnsi = %q", got)
+	}
+	if got := fmt.Sprint(NewWithoutAnsi("plain")); got != "plain" {
+		t.Fatalf("Sprint = %q", got)
 	}
 }
 

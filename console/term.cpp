@@ -17,6 +17,7 @@
 #endif
 
 #include "console/emoji.h"
+#include "console/width.h"
 
 namespace console {
 namespace {
@@ -311,7 +312,7 @@ std::string Term::read_line_initial_text(std::string_view initial) {
     write_str(initial);
     std::string       chars(initial);
     const std::size_t prefix_len = chars.size();
-    while (true) {
+    for (;;) {
         const std::optional<Key> key = read_key();
         if (!key.has_value()) {
             return chars.substr(prefix_len);
@@ -319,14 +320,19 @@ std::string Term::read_line_initial_text(std::string_view initial) {
         switch (key->kind) {
         case KeyKind::Backspace:
             if (chars.size() > prefix_len) {
-                chars.pop_back();
-                clear_chars(1);
+                std::size_t start = chars.size() - 1;
+                while (start > prefix_len && (static_cast<unsigned char>(chars[start]) & 0xC0) == 0x80) {
+                    --start;
+                }
+                const std::string last = chars.substr(start);
+                chars.erase(start);
+                clear_chars(measure_text_width(last));
             }
             flush();
             break;
         case KeyKind::Char:
-            chars.push_back(key->ch);
-            write_str(std::string(1, key->ch));
+            chars += encode_char(key->ch);
+            write_str(encode_char(key->ch));
             flush();
             break;
         case KeyKind::Enter:

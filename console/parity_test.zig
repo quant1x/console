@@ -8,8 +8,10 @@ const console = @import("console.zig");
 const width = console.width;
 const style = console.style;
 const ansi = console.ansi;
+const keymod = @import("key.zig");
 
 const parity_path = "tests/parity_cases_console_rs.tsv";
+const parity_keys_path = "tests/parity_keys_python.tsv";
 
 fn nibble(ch: u8) !u8 {
     return switch (ch) {
@@ -98,6 +100,27 @@ test "parity cases match console-rs" {
         const want = try decodeHex(allocator, fields[5]);
         defer allocator.free(want);
         try std.testing.expectEqualStrings(want, got);
+        count += 1;
+    }
+    try std.testing.expect(count > 0);
+}
+
+test "parity key cases match python spec" {
+    const allocator = std.testing.allocator;
+    const cases = try std.Io.Dir.cwd().readFileAlloc(std.testing.io, parity_keys_path, allocator, .limited(1 << 20));
+    defer allocator.free(cases);
+    var count: usize = 0;
+    var lines = std.mem.splitScalar(u8, cases, '\n');
+    while (lines.next()) |raw| {
+        var line = raw;
+        if (line.len > 0 and line[line.len - 1] == '\r') line = line[0 .. line.len - 1];
+        if (line.len == 0 or line[0] == '#') continue;
+        const tab = std.mem.indexOfScalar(u8, line, '\t') orelse return error.BadFieldCount;
+        const bytes = try decodeHex(allocator, line[0..tab]);
+        defer allocator.free(bytes);
+        var reader = std.Io.Reader.fixed(bytes);
+        const key = try keymod.readKey(&reader);
+        try std.testing.expectEqualStrings(line[tab + 1 ..], @tagName(key.kind));
         count += 1;
     }
     try std.testing.expect(count > 0);

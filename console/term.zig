@@ -254,7 +254,7 @@ pub const Term = struct {
         try self.writer.print("\x1b[{d}D\x1b[0K", .{n});
     }
 
-    pub fn readChar(self: *Term) !u8 {
+    pub fn readChar(self: *Term) !u21 {
         const reader = self.reader orelse return error.NoReader;
         return key_mod.readChar(reader);
     }
@@ -285,14 +285,19 @@ pub const Term = struct {
             switch (key.kind) {
                 .backspace => {
                     if (typed.items.len > 0) {
-                        const last = typed.pop().?;
-                        try self.clearChars(width_mod.charWidth(last));
+                        var start = typed.items.len - 1;
+                        while (start > 0 and (typed.items[start] & 0xC0) == 0x80) start -= 1;
+                        const codepoint = std.unicode.utf8Decode(typed.items[start..]) catch 0xFFFD;
+                        typed.shrinkRetainingCapacity(start);
+                        try self.clearChars(width_mod.charWidth(codepoint));
                     }
                     try self.flush();
                 },
                 .char => {
-                    try typed.append(allocator, key.ch);
-                    try self.writeStr(&[_]u8{key.ch});
+                    var encoded: [4]u8 = undefined;
+                    const encoded_len = std.unicode.utf8Encode(key.ch, &encoded) catch 0;
+                    try typed.appendSlice(allocator, encoded[0..encoded_len]);
+                    try self.writeStr(encoded[0..encoded_len]);
                     try self.flush();
                 },
                 .enter => {

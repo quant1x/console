@@ -4,6 +4,7 @@
 package console
 
 import (
+	"bufio"
 	"encoding/hex"
 	"os"
 	"path/filepath"
@@ -97,5 +98,47 @@ func TestParityCases(t *testing.T) {
 	}
 	if count == 0 {
 		t.Fatal("对拍语料为空")
+	}
+}
+
+// keyKindNames 把 KeyKind 映射为对拍语料里的名字。
+var keyKindNames = [...]string{
+	"unknown", "arrow_left", "arrow_right", "arrow_up", "arrow_down",
+	"enter", "escape", "backspace", "home", "end", "tab", "back_tab",
+	"alt", "del", "shift", "insert", "page_up", "page_down", "char", "ctrl_c",
+}
+
+// TestParityKeys 读取按键序列语料，校验与 Python spec 一致。
+func TestParityKeys(t *testing.T) {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("无法定位测试文件")
+	}
+	path := filepath.Join(filepath.Dir(file), "..", "tests", "parity_keys_python.tsv")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("读取按键语料: %v", err)
+	}
+	count := 0
+	for index, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimSuffix(line, "\r")
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		fields := strings.Split(line, "\t")
+		if len(fields) != 2 {
+			t.Fatalf("第 %d 行列数不对: %q", index+1, line)
+		}
+		key, err := ReadKey(bufio.NewReader(strings.NewReader(decodeCase(t, fields[0]))))
+		if err != nil {
+			t.Fatalf("第 %d 行读取失败: %v", index+1, err)
+		}
+		if got := keyKindNames[key.Kind]; got != fields[1] {
+			t.Fatalf("第 %d 行对拍失败: %q != %q", index+1, got, fields[1])
+		}
+		count++
+	}
+	if count == 0 {
+		t.Fatal("按键语料为空")
 	}
 }

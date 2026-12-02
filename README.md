@@ -56,6 +56,8 @@ println!("{}", cyan.apply_to("quite"));
 
 - `tests/parity_cases_console_rs.tsv`：console-rs 0.16.6 生成的基准语料，
   Python / Rust 使用；生成器为 `examples/gen_parity.rs`。
+- `tests/parity_keys_python.tsv`：按键序列 → `KeyKind` 的基准，以 Python 为 spec，
+  四语言共用；输入统一按 UTF-8 解码，C1 控制符视为不可打印。
 
 ## 目录
 
