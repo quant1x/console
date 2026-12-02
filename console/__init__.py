@@ -4,14 +4,26 @@
 
 """Quant1X 终端基础能力。
 
-能力按模块收敛：`console.width` 负责字符宽度与 ANSI 安全切片，`console.color`
-负责着色开关、色深探测与样式渲染。Python 是语义锚点；表格、进度条等上层能力
-在各自仓库实现，复用本包。
+当前收敛两块能力：
+
+- `console.width`：字符宽度、ANSI 安全的测宽/切片/补白/截断
+- `console.color`：着色开关与色深探测、样式说明符渲染
+
+Python 是语义锚点；表格、进度条等上层能力在各自仓库实现，复用本包。
 """
 
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 
+from .color import (
+    ColorChoice,
+    ColorMode,
+    Style,
+    apply_ansi_style,
+    color_supported,
+    detect_color_mode,
+    is_tty,
+)
 from .width import (
     DEFAULT_WIDTH,
     Width,
@@ -26,10 +38,17 @@ from .width import (
 
 __all__ = [
     "DEFAULT_WIDTH",
+    "ColorChoice",
+    "ColorMode",
+    "Style",
     "Width",
     "ansi_segments",
     "ansi_slice",
+    "apply_ansi_style",
     "char_width",
+    "color_supported",
+    "detect_color_mode",
+    "is_tty",
     "measure_text_width",
     "pad_and_truncate",
     "str_width",
