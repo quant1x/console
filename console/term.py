@@ -11,6 +11,7 @@ import os
 import sys
 from typing import IO, Any
 
+from . import key as key_mod
 from .emoji import wants_emoji
 from .style import Style
 
@@ -230,6 +231,28 @@ class Term:
     def clear_chars(self, n: int) -> None:
         if n > 0:
             self.write_str(f"\x1b[{n}D\x1b[0K")
+
+    def read_char(self) -> str:
+        """读取一个字符。"""
+        if self._reader is None:
+            raise OSError("终端未提供输入流")
+        return key_mod.read_char(self._reader)
+
+    def read_key(self) -> "key_mod.Key":
+        """读取一个按键。"""
+        if self._reader is None:
+            raise OSError("终端未提供输入流")
+        return key_mod.read_key(self._reader)
+
+    def read_line(self) -> str:
+        """读取一行。"""
+        if self._reader is None:
+            raise OSError("终端未提供输入流")
+        return key_mod.read_line(self._reader)
+
+    def read_secure_line(self) -> str:
+        """无回显读取一行。"""
+        return key_mod.read_secure_line()
 
     def set_title(self, title: str) -> None:
         if self._is_term:

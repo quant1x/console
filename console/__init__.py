@@ -12,6 +12,7 @@ from importlib.metadata import version as _package_version
 
 from .ansi import AnsiCodeIterator, WithoutAnsi, strip_ansi_codes
 from .emoji import Emoji, wants_emoji
+from .key import Key, KeyKind
 from .style import (
     Attribute,
     Color,
@@ -39,6 +40,8 @@ __all__ = [
     "Color",
     "Color256",
     "Emoji",
+    "Key",
+    "KeyKind",
     "Style",
     "StyledObject",
     "Term",
