@@ -24,6 +24,7 @@ ROOT = os.getcwd()
 FILES = [
     os.path.join(ROOT, "console", "ansi.zig"),
     os.path.join(ROOT, "console", "emoji.zig"),
+    os.path.join(ROOT, "console", "key.zig"),
     os.path.join(ROOT, "console", "style.zig"),
     os.path.join(ROOT, "console", "term.zig"),
     os.path.join(ROOT, "console", "width.zig"),

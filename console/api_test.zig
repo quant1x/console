@@ -9,6 +9,7 @@ const console_style = @import("style.zig");
 const emoji = @import("emoji.zig");
 const width = @import("width.zig");
 const termmod = @import("term.zig");
+const keymod = @import("key.zig");
 
 const E: u8 = 0x1b;
 
@@ -238,7 +239,7 @@ test "term write and controls" {
     termmod.setTerminalForTest(true);
     var allocating = std.Io.Writer.Allocating.init(allocator);
     defer allocating.deinit();
-    var term = termmod.Term.init(allocator, &allocating.writer, false, .stdout, 3);
+    var term = termmod.Term.init(allocator, &allocating.writer, false, .stdout, 3, null);
     defer term.deinit();
     try term.writeStr("a");
     try term.writeLine("b");
@@ -287,7 +288,7 @@ test "term buffered and non tty" {
     termmod.setTerminalForTest(false);
     var allocating = std.Io.Writer.Allocating.init(allocator);
     defer allocating.deinit();
-    var term = termmod.Term.init(allocator, &allocating.writer, true, .stderr, 3);
+    var term = termmod.Term.init(allocator, &allocating.writer, true, .stderr, 3, null);
     defer term.deinit();
     try term.writeStr("a");
     try term.writeLine("b");
@@ -304,4 +305,74 @@ test "term buffered and non tty" {
     try std.testing.expectEqual(termmod.TermFamily.file, features.family());
     termmod.setTerminalForTest(null);
     _ = termmod.userAttended();
+}
+
+test "key basics" {
+    const allocator = std.testing.allocator;
+    {
+        var reader = std.Io.Reader.fixed("a");
+        try std.testing.expectEqual(@as(u8, 'a'), try keymod.readChar(&reader));
+        try std.testing.expectError(error.EndOfStream, keymod.readChar(&reader));
+    }
+    const cases = [_]struct { []const u8, keymod.KeyKind }{
+        .{ &[_]u8{13}, .enter }, .{ &[_]u8{10}, .enter }, .{ &[_]u8{27}, .escape },
+        .{ &[_]u8{127}, .backspace }, .{ &[_]u8{8}, .backspace },
+        .{ &[_]u8{9}, .tab }, .{ &[_]u8{3}, .ctrl_c }, .{ &[_]u8{1}, .unknown },
+    };
+    for (cases) |case| {
+        var reader = std.Io.Reader.fixed(case[0]);
+        try std.testing.expectEqual(case[1], (try keymod.readKey(&reader)).kind);
+    }
+    {
+        var reader = std.Io.Reader.fixed("A");
+        const key = try keymod.readKey(&reader);
+        try std.testing.expectEqual(keymod.KeyKind.char, key.kind);
+        try std.testing.expectEqual(@as(u8, 'A'), key.ch);
+        try std.testing.expectError(error.EndOfStream, keymod.readKey(&reader));
+    }
+    {
+        var reader = std.Io.Reader.fixed("abc" ++ [_]u8{10} ++ "rest");
+        const line = try keymod.readLine(allocator, &reader);
+        defer allocator.free(line);
+        try std.testing.expectEqualStrings("abc", line);
+        var crlf = std.Io.Reader.fixed("abc" ++ [_]u8{10});
+        const cr = try keymod.readLine(allocator, &crlf);
+        defer allocator.free(cr);
+        try std.testing.expectEqualStrings("abc", cr);
+        var eof = std.Io.Reader.fixed("abc");
+        const rest = try keymod.readLine(allocator, &eof);
+        defer allocator.free(rest);
+        try std.testing.expectEqualStrings("abc", rest);
+    }
+}
+
+test "term input" {
+    const allocator = std.testing.allocator;
+    var input = std.Io.Reader.fixed("a" ++ [_]u8{10} ++ "line" ++ [_]u8{10});
+    var output = std.Io.Writer.Allocating.init(allocator);
+    defer output.deinit();
+    var term = termmod.Term.init(allocator, &output.writer, false, .read_write_pair, 3, &input);
+    defer term.deinit();
+    try std.testing.expectEqual(@as(u8, 'a'), try term.readChar());
+    try std.testing.expectEqual(keymod.KeyKind.enter, (try term.readKey()).kind);
+    const line = try term.readLine(allocator);
+    defer allocator.free(line);
+    try std.testing.expectEqualStrings("line", line);
+    var empty = std.Io.Writer.Allocating.init(allocator);
+    defer empty.deinit();
+    var bare = termmod.Term.init(allocator, &empty.writer, false, .stdout, 3, null);
+    defer bare.deinit();
+    try std.testing.expectError(error.NoReader, bare.readChar());
+    try std.testing.expectError(error.NoReader, bare.readKey());
+    try std.testing.expectError(error.NoReader, bare.readLine(allocator));
+}
+
+fn readLineOom(allocator: std.mem.Allocator) !void {
+    var reader = std.Io.Reader.fixed("abc");
+    const line = try keymod.readLine(allocator, &reader);
+    allocator.free(line);
+}
+
+test "key readLine unwinds on oom" {
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, readLineOom, .{});
 }

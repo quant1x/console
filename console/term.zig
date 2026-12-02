@@ -6,6 +6,7 @@
 const std = @import("std");
 const style_mod = @import("style.zig");
 const emoji_mod = @import("emoji.zig");
+const key_mod = @import("key.zig");
 
 pub const TermTarget = enum { stdout, stderr, read_write_pair };
 pub const TermFamily = enum { file, unix_term, windows_console };
@@ -94,6 +95,7 @@ pub const Term = struct {
     is_tty: bool,
     fd: i32,
     owner: std.mem.Allocator,
+    reader: ?*std.Io.Reader = null,
 
     pub fn init(
         allocator: std.mem.Allocator,
@@ -101,6 +103,7 @@ pub const Term = struct {
         buffered: bool,
         target: TermTarget,
         fd: i32,
+        reader: ?*std.Io.Reader,
     ) Term {
         return .{
             .writer = writer,
@@ -111,6 +114,7 @@ pub const Term = struct {
             .is_tty = fd >= 0 and isTerminalFd(fd),
             .fd = fd,
             .owner = allocator,
+            .reader = reader,
         };
     }
 
@@ -214,6 +218,21 @@ pub const Term = struct {
     pub fn clearChars(self: *Term, n: usize) !void {
         if (n == 0) return;
         try self.writer.print("\x1b[{d}D\x1b[0K", .{n});
+    }
+
+    pub fn readChar(self: *Term) !u8 {
+        const reader = self.reader orelse return error.NoReader;
+        return key_mod.readChar(reader);
+    }
+
+    pub fn readKey(self: *Term) !key_mod.Key {
+        const reader = self.reader orelse return error.NoReader;
+        return key_mod.readKey(reader);
+    }
+
+    pub fn readLine(self: *Term, allocator: std.mem.Allocator) ![]u8 {
+        const reader = self.reader orelse return error.NoReader;
+        return key_mod.readLine(allocator, reader);
     }
 
     pub fn setTitle(self: *Term, title: []const u8) !void {
