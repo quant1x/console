@@ -28,8 +28,7 @@ const unicode_width::Range *find_width_range(char32_t cp) {
             hi = mid;
         }
     }
-    if (lo < std::size(unicode_width::kWidths) && unicode_width::kWidths[lo].first <= cp &&
-        cp <= unicode_width::kWidths[lo].last) {
+    if (lo < std::size(unicode_width::kWidths) && unicode_width::kWidths[lo].first <= cp) {
         return &unicode_width::kWidths[lo];
     }
     return nullptr;
@@ -308,7 +307,6 @@ std::string pad_and_truncate(std::string_view text, int width, char align, bool 
         } else if (align == '>') {
             start_col = cols - width;
         }
-        start_col = start_col < 0 ? 0 : start_col;
         value     = ansi_slice(value, start_col, start_col + width);
         cols      = measure_text_width(value);
     }
@@ -351,8 +349,7 @@ std::string truncate_with(std::string_view text, int width, std::string_view ell
         out = ansi_slice(text, 0, width - ellipsis_width);
         out.append(ellipsis);
     }
-    if (out.find("\x1b[") != std::string::npos &&
-        (out.size() < 4 || out.compare(out.size() - 4, 4, "\x1b[0m") != 0)) {
+    if (out.find("\x1b[") != std::string::npos && !out.ends_with("\x1b[0m")) {
         out += "\x1b[0m";
     }
     return out;

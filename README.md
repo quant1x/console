@@ -74,7 +74,7 @@ cargo llvm-cov --lib --fail-under-lines 100              # Rust 库覆盖率（�
 
 go test ./console -cover                                 # Go 用例 + 覆盖率（语句 100%）
 
-# C++：clang 源码插桩，行覆盖 100%（用例文件不计入分母）
+# C++：clang 源码插桩，行/分支/函数覆盖 100%（用例文件不计入分母）
 cmake -S . -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DCONSOLE_COVERAGE=ON
 cmake --build build-cov
 LLVM_PROFILE_FILE=cov.profraw ./build-cov/console_tests.exe tests/parity_cases.tsv

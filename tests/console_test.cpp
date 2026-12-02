@@ -158,6 +158,14 @@ void test_color() {
     for (const std::string_view spec : {"nope", "on_300", "300", "on_x", "#12345", "on_#11223", "#gggggg"}) {
         CHECK(Style(std::string(spec)).render("x", ColorMode::TrueColor) == "x");
     }
+    for (const std::string_view spec : {"12x", "on_12x", "on_-1", "-1", "on_256"}) {
+        CHECK(Style(std::string(spec)).render("x", ColorMode::TrueColor) == "x");
+    }
+    CHECK(Style("#0g0000").render("x", ColorMode::TrueColor) == "x");
+    CHECK(Style("#zz0000").render("x", ColorMode::TrueColor) == "x");
+    CHECK(Style("#00zz00").render("x", ColorMode::TrueColor) == "x");
+    CHECK(Style("#0000zz").render("x", ColorMode::TrueColor) == "x");
+    CHECK(Style("#646465").render("x", ColorMode::Ansi256).rfind("\x1b[", 0) == 0);
 
     const auto env_of = [](std::vector<std::pair<std::string, std::string>> pairs) {
         return [pairs = std::move(pairs)](std::string_view key) -> std::optional<std::string> {
@@ -182,6 +190,11 @@ void test_color() {
     CHECK(detect_color_mode_with(false, ColorChoice::Auto, env_of({{"FORCE_COLOR", "1"}})) == ColorMode::Ansi16);
     CHECK(detect_color_mode_with(false, ColorChoice::Auto, env_of({{"CLICOLOR_FORCE", "1"}})) == ColorMode::Ansi16);
     CHECK(detect_color_mode_with(false, ColorChoice::Auto, env_of({{"FORCE_COLOR", "0"}})) == ColorMode::None);
+    CHECK(detect_color_mode_with(false, ColorChoice::Auto, env_of({{"FORCE_COLOR", ""}})) == ColorMode::None);
+    CHECK(detect_color_mode_with(false, ColorChoice::Auto, env_of({{"CLICOLOR_FORCE", "0"}})) == ColorMode::None);
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"CLICOLOR", "1"}})) == ColorMode::Ansi16);
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"COLORTERM", "24bit"}})) == ColorMode::TrueColor);
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"COLORTERM", "kitty"}})) == ColorMode::Ansi16);
     CHECK(color_supported(true));
     CHECK(!color_supported(false));
     CHECK(apply_ansi_style("x", "red", ColorMode::TrueColor) == "\x1b[31mx\x1b[0m");
@@ -249,6 +262,12 @@ void test_edges() {
         "\x1b[9999m",               "\x1b(09",   "\x1b(00",    "\x1bm",   "\x1b(m",
         "\x1b[m",    "\x1b(0(",     "\x1b[00000m",             "\x1b(9",
         "\x1b[99999m",              "\x1b" "9",
+        "\x1bR",     "\x1bZ",       "\x1b" "c",   "\x1bq",     "\x1br",   "\x1by",
+        "\x1b=",     "\x1b>",       "\x1b<",       "\x1b" "f",   "\x1bn",   "\x1b" "A",
+        "\x1bP",     "\x1b[(",      "\x1b(;",    "\x1b[;",    "\x1b[0;", "\x1b[00;",
+        "\x1b[000;", "\x1b[0000;",  "\x1b[0;0;", "\x1b(['",   "\x1b[[",  "\x1b/",
+        "\x1b:",     "\x1b;",       "\x1b[0;;",  "\x1b[0;0",  "\xC2\x9B" "31m",
+        "\x1b[0;m",
     };
     for (const auto &input : ansi_inputs) {
         (void)measure_text_width(input);
@@ -258,6 +277,7 @@ void test_edges() {
 
     // 字符宽度入口
     CHECK(char_width(0x110000) == 1);
+    CHECK(char_width(0xD800) == 1);
     Width width;
     width.set_default_cjk(true);
     CHECK(default_cjk());
