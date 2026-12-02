@@ -107,6 +107,7 @@ func TestTermSize(t *testing.T) {
 	if _, _, ok := newTerm(&fakeWriter{}, nil, false, targetStdout, nil, false).SizeChecked(); ok {
 		t.Fatal("非文件不应有尺寸")
 	}
+	_, _, _ = old(file)
 }
 
 func TestTermControls(t *testing.T) {

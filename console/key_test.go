@@ -1,0 +1,90 @@
+// Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
+// SPDX-License-Identifier: MIT
+
+package console
+
+import (
+	"bufio"
+	"errors"
+	"strings"
+	"testing"
+)
+
+func TestReadChar(t *testing.T) {
+	value, err := ReadChar(bufio.NewReader(strings.NewReader("a")))
+	if err != nil || value != 'a' {
+		t.Fatal("read char")
+	}
+	if _, err := ReadChar(bufio.NewReader(strings.NewReader(""))); err == nil {
+		t.Fatal("EOF 应返回错误")
+	}
+}
+
+func TestReadKey(t *testing.T) {
+	cases := map[rune]KeyKind{
+		'\r': KeyEnter, '\n': KeyEnter, 0x1b: KeyEscape,
+		0x7f: KeyBackspace, '\b': KeyBackspace, '\t': KeyTab, 0x03: KeyCtrlC, 0x01: KeyUnknown,
+	}
+	for raw, kind := range cases {
+		key, err := ReadKey(bufio.NewReader(strings.NewReader(string(raw))))
+		if err != nil || key.Kind != kind {
+			t.Fatalf("ReadKey(%q) = %v,%v", raw, key, err)
+		}
+	}
+	key, err := ReadKey(bufio.NewReader(strings.NewReader("A")))
+	if err != nil || key.Kind != KeyChar || key.Char != 'A' {
+		t.Fatal("printable")
+	}
+	if _, err := ReadKey(bufio.NewReader(strings.NewReader(""))); err == nil {
+		t.Fatal("EOF 应返回错误")
+	}
+}
+
+func TestReadLine(t *testing.T) {
+	line, err := ReadLine(bufio.NewReader(strings.NewReader("abc\nrest")))
+	if err != nil || line != "abc" {
+		t.Fatal(line, err)
+	}
+	line, _ = ReadLine(bufio.NewReader(strings.NewReader("abc\r\n")))
+	if line != "abc" {
+		t.Fatal(line)
+	}
+	line, _ = ReadLine(bufio.NewReader(strings.NewReader("abc")))
+	if line != "abc" {
+		t.Fatal(line)
+	}
+	broken := bufio.NewReader(errReader{})
+	if _, err := ReadLine(broken); err == nil {
+		t.Fatal("应返回读取错误")
+	}
+}
+
+type errReader struct{}
+
+func (errReader) Read([]byte) (int, error) { return 0, errors.New("read") }
+
+func TestTermInput(t *testing.T) {
+	term := NewTermWithReader(strings.NewReader("a\nb\n"), &fakeWriter{}, nil)
+	value, err := term.ReadChar()
+	if err != nil || value != 'a' {
+		t.Fatal(value, err)
+	}
+	key, err := term.ReadKey()
+	if err != nil || key.Kind != KeyEnter {
+		t.Fatal(key, err)
+	}
+	line, err := term.ReadLine()
+	if err != nil || line != "b" {
+		t.Fatal(line, err)
+	}
+	plain := NewTerm(&fakeWriter{})
+	if _, err := plain.ReadChar(); err == nil {
+		t.Fatal("无 reader")
+	}
+	if _, err := plain.ReadKey(); err == nil {
+		t.Fatal("无 reader")
+	}
+	if _, err := plain.ReadLine(); err == nil {
+		t.Fatal("无 reader")
+	}
+}

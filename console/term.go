@@ -4,6 +4,7 @@
 package console
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -34,6 +35,7 @@ const (
 type Term struct {
 	writer   io.Writer
 	reader   io.Reader
+	input    *bufio.Reader
 	buffer   []string
 	buffered bool
 	target   TermTarget
@@ -50,10 +52,14 @@ func newTerm(writer io.Writer, reader io.Reader, buffered bool, target TermTarge
 	if style == nil {
 		style = NewStyle()
 	}
-	return &Term{
+	term := &Term{
 		writer: writer, reader: reader, buffered: buffered,
 		target: target, style: style, isTTY: isTTY,
 	}
+	if reader != nil {
+		term.input = bufio.NewReader(reader)
+	}
+	return term
 }
 
 // NewTerm 包装任意 writer。
@@ -232,6 +238,30 @@ func (t *Term) ClearChars(n int) error {
 		return nil
 	}
 	return t.WriteString(fmt.Sprintf("\x1b[%dD\x1b[0K", n))
+}
+
+// ReadChar 读取一个字符。
+func (t *Term) ReadChar() (rune, error) {
+	if t.input == nil {
+		return 0, io.EOF
+	}
+	return ReadChar(t.input)
+}
+
+// ReadKey 读取一个按键。
+func (t *Term) ReadKey() (Key, error) {
+	if t.input == nil {
+		return Key{}, io.EOF
+	}
+	return ReadKey(t.input)
+}
+
+// ReadLine 读取一行。
+func (t *Term) ReadLine() (string, error) {
+	if t.input == nil {
+		return "", io.EOF
+	}
+	return ReadLine(t.input)
 }
 
 // SetTitle 设置终端标题。
