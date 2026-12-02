@@ -21,7 +21,7 @@ class Emoji {
 public:
     Emoji(std::string emoji, std::string fallback);
 
-    std::string str() const;
+    [[nodiscard]] std::string str() const;
 
 private:
     std::string emoji_;

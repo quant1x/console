@@ -25,10 +25,10 @@ public:
     std::optional<std::pair<std::string_view, bool>> next();
 
     /// 当前片段之前的字符串。
-    std::string_view current_slice() const;
+    [[nodiscard]] std::string_view current_slice() const;
 
     /// 从当前片段到末尾的字符串。
-    std::string_view rest_slice() const;
+    [[nodiscard]] std::string_view rest_slice() const;
 
 private:
     std::string_view              text_;
@@ -47,7 +47,7 @@ class WithoutAnsi {
 public:
     explicit WithoutAnsi(std::string_view text);
 
-    std::string str() const;
+    [[nodiscard]] std::string str() const;
 
 private:
     std::string_view text_;

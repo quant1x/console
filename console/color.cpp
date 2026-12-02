@@ -70,7 +70,7 @@ std::optional<std::uint8_t> parse_hex2(std::string_view value) {
     return static_cast<std::uint8_t>(parsed);
 }
 
-std::optional<Color> parse_true_color(std::string_view hex, bool background) {
+std::optional<Color> parse_true_color(std::string_view hex) {
     if (hex.size() != 6) {
         return std::nullopt;
     }
@@ -191,7 +191,7 @@ Style Style::from_dotted_str(std::string_view spec) {
                 style.bg_     = *color;
                 style.has_bg_ = true;
             } else if (name.size() > 1 && name[0] == '#') {
-                if (const auto color = parse_true_color(name.substr(1), true); color.has_value()) {
+                if (const auto color = parse_true_color(name.substr(1)); color.has_value()) {
                     style.bg_     = *color;
                     style.has_bg_ = true;
                 }
@@ -202,7 +202,7 @@ Style Style::from_dotted_str(std::string_view spec) {
         } else if (const auto attr = attr_by_name(part); attr.has_value()) {
             style.attrs_ |= static_cast<std::uint16_t>(1U << static_cast<unsigned>(*attr));
         } else if (part.size() > 1 && part[0] == '#') {
-            if (const auto color = parse_true_color(part.substr(1), false); color.has_value()) {
+            if (const auto color = parse_true_color(part.substr(1)); color.has_value()) {
                 style.fg_     = *color;
                 style.has_fg_ = true;
             }
@@ -349,7 +349,7 @@ std::string Style::render(std::string_view value) const {
 }
 
 StyledObject::StyledObject(Style style, std::string value)
-    : style_(std::move(style))
+    : style_(style)
     , value_(std::move(value)) {
 }
 

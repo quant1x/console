@@ -31,7 +31,7 @@ char32_t decode_utf8(std::istream &reader, unsigned char first) {
         if (!reader.get(next)) {
             return 0xFFFD;
         }
-        const unsigned char byte = static_cast<unsigned char>(next);
+        const auto byte = static_cast<unsigned char>(next);
         if ((byte & 0xC0) != 0x80) {
             return 0xFFFD;
         }
@@ -127,6 +127,7 @@ Key read_escape(std::istream &reader) {
             }
             return Key{csi_key(static_cast<char>(ch)), 0};
         }
+        // ESC 参数只可能是 ASCII；越界部分按低 8 位截断。
         params.push_back(static_cast<char>(ch));
     }
 }
@@ -138,7 +139,7 @@ char32_t read_char(std::istream &reader) {
     if (!reader.get(first)) {
         return 0;
     }
-    const unsigned char byte = static_cast<unsigned char>(first);
+    const auto byte = static_cast<unsigned char>(first);
     if (byte < 0x80) {
         return byte;
     }

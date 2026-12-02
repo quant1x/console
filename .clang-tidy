@@ -1,13 +1,10 @@
-# Generated from CLion Inspection settings
+# clang-tidy 检查集：bugprone / cert / cppcoreguidelines / misc / modernize /
+# performance / portability / readability 的常用子集，按项目需要裁剪。
 #
-# 三项刻意不启用(其余与 CLion 默认一致):
-# - google-default-arguments: 虚方法上的默认参数是刻意复刻 spec 的可选参数 —— 派生类与基类声明的
-#   默认值逐字一致, 拆成重载会让一整套 Python 签名变成两倍的方法面。
-# - google-explicit-constructor: Timestamp 的单参构造与 operator i64 承担与 spec 同形的隐式换算,
-#   加 explicit 会让 `ts + 1000`、`i64 x = ts` 这类写法失效。
-# - performance-unnecessary-value-param: 值参进来后立刻规范化(或把 move 交给下游), 改成 const&
-#   反而多一次拷贝。
----
+# 刻意不启用：
+# - modernize-return-braced-init-list：返回处保留类型名（Key{...} / Color{...}）更易读。
+# - performance-faster-string-find：已废弃，且本项目没有对应热点。
+#
 Checks: '-*,
 bugprone-argument-comment,
 bugprone-assert-side-effect,
@@ -96,7 +93,6 @@ modernize-redundant-void-arg,
 modernize-replace-auto-ptr,
 modernize-replace-disallow-copy-and-assign-macro,
 modernize-replace-random-shuffle,
-modernize-return-braced-init-list,
 modernize-shrink-to-fit,
 modernize-unary-static-assert,
 modernize-use-auto,
@@ -113,7 +109,6 @@ modernize-use-uncaught-exceptions,
 mpi-buffer-deref,
 mpi-type-mismatch,
 openmp-use-default-none,
-performance-faster-string-find,
 performance-for-range-copy,
 performance-implicit-conversion-in-loop,
 performance-inefficient-algorithm,

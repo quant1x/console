@@ -89,6 +89,22 @@ jobs:
       - name: 校验行/分支/函数/区域 100%
         run: python3 scripts/cpp_coverage.py build-cpp/console_tests build-cpp/console_tests.profraw build-cpp/console_tests.profdata
 
+  cpp-static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 clang 与 clang-tidy
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang clang-tidy ninja-build
+      - name: 生成编译数据库
+        run: cmake -S . -B build-cpp -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug
+      - name: clang-tidy
+        run: >
+          clang-tidy -p build-cpp --header-filter='.*console/.*'
+          --warnings-as-errors='bugprone-*,cert-*,cppcoreguidelines-*,misc-*,modernize-*,performance-*,portability-*,readability-*'
+          console/*.cpp
+
   zig:
     runs-on: ubuntu-latest
     steps:

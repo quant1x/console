@@ -579,7 +579,6 @@ class StyledObject:
         self._style.for_stdout()
         return self
 
-
     def __str__(self) -> str:
         return self._style._render(str(self._value))
 

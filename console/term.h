@@ -31,12 +31,12 @@ class TermFeatures {
 public:
     explicit TermFeatures(const Term &term);
 
-    bool        is_attended() const;
-    bool        colors_supported() const;
-    bool        true_colors_supported() const;
-    bool        is_msys_tty() const;
-    bool        wants_emoji() const;
-    TermFamily  family() const;
+    [[nodiscard]] bool        is_attended() const;
+    [[nodiscard]] bool        colors_supported() const;
+    [[nodiscard]] bool        true_colors_supported() const;
+    [[nodiscard]] static bool is_msys_tty();
+    [[nodiscard]] bool        wants_emoji() const;
+    [[nodiscard]] TermFamily  family() const;
 
 private:
     const Term *term_;
@@ -53,17 +53,17 @@ public:
     static Term buffered_stderr();
     static Term read_write_pair(std::istream &reader, std::ostream &writer, Style style = Style(), int fd = -1);
 
-    const Style &style() const;
-    TermTarget   target() const;
-    bool         is_term() const;
-    TermFeatures features() const;
+    [[nodiscard]] const Style &style() const;
+    [[nodiscard]] TermTarget   target() const;
+    [[nodiscard]] bool         is_term() const;
+    [[nodiscard]] TermFeatures features() const;
 
     void write_str(std::string_view text);
     void write_line(std::string_view text);
     void flush();
 
-    std::optional<std::pair<int, int>> size_checked() const;
-    std::pair<int, int>                size() const;
+    [[nodiscard]] std::optional<std::pair<int, int>> size_checked() const;
+    [[nodiscard]] std::pair<int, int>                size() const;
 
     void move_cursor_to(int x, int y);
     void move_cursor_up(int n);
@@ -81,7 +81,7 @@ public:
     void show_cursor();
     void hide_cursor();
 
-    char                read_char();
+    char32_t            read_char();
     std::optional<Key>  read_key();
     std::string         read_line();
 

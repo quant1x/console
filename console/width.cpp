@@ -188,7 +188,6 @@ std::string pad_str_with(
         }
         return truncate_str(text, width, *truncate);
     }
-    std::size_t index     = 0;
     const int   pad_width = char_width(static_cast<char32_t>(static_cast<unsigned char>(pad)));
     const int   unit      = pad_width > 0 ? pad_width : 1;
     const int   diff      = (width - columns) / unit;

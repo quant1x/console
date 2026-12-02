@@ -68,55 +68,55 @@ public:
     /// 解析点分说明符。
     static Style from_dotted_str(std::string_view spec);
 
-    Style fg(Color color) const;
-    Style bg(Color color) const;
-    Style black() const;
-    Style red() const;
-    Style green() const;
-    Style yellow() const;
-    Style blue() const;
-    Style magenta() const;
-    Style cyan() const;
-    Style white() const;
-    Style color256(std::uint8_t index) const;
-    Style true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
-    Style on_black() const;
-    Style on_red() const;
-    Style on_green() const;
-    Style on_yellow() const;
-    Style on_blue() const;
-    Style on_magenta() const;
-    Style on_cyan() const;
-    Style on_white() const;
-    Style on_color256(std::uint8_t index) const;
-    Style on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
-    Style bright() const;
-    Style on_bright() const;
-    Style attr(Attribute attribute) const;
-    Style bold() const;
-    Style dim() const;
-    Style italic() const;
-    Style underlined() const;
-    Style blink() const;
-    Style blink_fast() const;
-    Style reverse() const;
-    Style hidden() const;
-    Style strikethrough() const;
-    Style force_styling(bool value) const;
-    Style for_stderr() const;
-    Style for_stdout() const;
+    [[nodiscard]] Style fg(Color color) const;
+    [[nodiscard]] Style bg(Color color) const;
+    [[nodiscard]] Style black() const;
+    [[nodiscard]] Style red() const;
+    [[nodiscard]] Style green() const;
+    [[nodiscard]] Style yellow() const;
+    [[nodiscard]] Style blue() const;
+    [[nodiscard]] Style magenta() const;
+    [[nodiscard]] Style cyan() const;
+    [[nodiscard]] Style white() const;
+    [[nodiscard]] Style color256(std::uint8_t index) const;
+    [[nodiscard]] Style true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    [[nodiscard]] Style on_black() const;
+    [[nodiscard]] Style on_red() const;
+    [[nodiscard]] Style on_green() const;
+    [[nodiscard]] Style on_yellow() const;
+    [[nodiscard]] Style on_blue() const;
+    [[nodiscard]] Style on_magenta() const;
+    [[nodiscard]] Style on_cyan() const;
+    [[nodiscard]] Style on_white() const;
+    [[nodiscard]] Style on_color256(std::uint8_t index) const;
+    [[nodiscard]] Style on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    [[nodiscard]] Style bright() const;
+    [[nodiscard]] Style on_bright() const;
+    [[nodiscard]] Style attr(Attribute attribute) const;
+    [[nodiscard]] Style bold() const;
+    [[nodiscard]] Style dim() const;
+    [[nodiscard]] Style italic() const;
+    [[nodiscard]] Style underlined() const;
+    [[nodiscard]] Style blink() const;
+    [[nodiscard]] Style blink_fast() const;
+    [[nodiscard]] Style reverse() const;
+    [[nodiscard]] Style hidden() const;
+    [[nodiscard]] Style strikethrough() const;
+    [[nodiscard]] Style force_styling(bool value) const;
+    [[nodiscard]] Style for_stderr() const;
+    [[nodiscard]] Style for_stdout() const;
 
     /// 绑定到值上。
-    StyledObject apply_to(std::string value) const;
+    [[nodiscard]] StyledObject apply_to(std::string value) const;
 
     /// 渲染为字符串。
-    std::string render(std::string_view value) const;
+    [[nodiscard]] std::string render(std::string_view value) const;
 
     /// 起始 SGR 序列（不含文本与复位）。
-    std::string codes() const;
+    [[nodiscard]] std::string codes() const;
 
     /// 是否应输出颜色。
-    bool enabled() const;
+    [[nodiscard]] bool enabled() const;
 
 private:
     bool                has_fg_    = false;
@@ -136,46 +136,46 @@ class StyledObject {
 public:
     StyledObject(Style style, std::string value);
 
-    StyledObject force_styling(bool value) const;
-    StyledObject for_stderr() const;
-    StyledObject for_stdout() const;
+    [[nodiscard]] StyledObject force_styling(bool value) const;
+    [[nodiscard]] StyledObject for_stderr() const;
+    [[nodiscard]] StyledObject for_stdout() const;
 
-    StyledObject fg(Color color) const;
-    StyledObject bg(Color color) const;
-    StyledObject attr(Attribute attribute) const;
-    StyledObject color256(std::uint8_t index) const;
-    StyledObject true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
-    StyledObject on_color256(std::uint8_t index) const;
-    StyledObject on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
-    StyledObject black() const;
-    StyledObject red() const;
-    StyledObject green() const;
-    StyledObject yellow() const;
-    StyledObject blue() const;
-    StyledObject magenta() const;
-    StyledObject cyan() const;
-    StyledObject white() const;
-    StyledObject bright() const;
-    StyledObject on_black() const;
-    StyledObject on_red() const;
-    StyledObject on_green() const;
-    StyledObject on_yellow() const;
-    StyledObject on_blue() const;
-    StyledObject on_magenta() const;
-    StyledObject on_cyan() const;
-    StyledObject on_white() const;
-    StyledObject on_bright() const;
-    StyledObject bold() const;
-    StyledObject dim() const;
-    StyledObject italic() const;
-    StyledObject underlined() const;
-    StyledObject blink() const;
-    StyledObject blink_fast() const;
-    StyledObject reverse() const;
-    StyledObject hidden() const;
-    StyledObject strikethrough() const;
+    [[nodiscard]] StyledObject fg(Color color) const;
+    [[nodiscard]] StyledObject bg(Color color) const;
+    [[nodiscard]] StyledObject attr(Attribute attribute) const;
+    [[nodiscard]] StyledObject color256(std::uint8_t index) const;
+    [[nodiscard]] StyledObject true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    [[nodiscard]] StyledObject on_color256(std::uint8_t index) const;
+    [[nodiscard]] StyledObject on_true_color(std::uint8_t red, std::uint8_t green, std::uint8_t blue) const;
+    [[nodiscard]] StyledObject black() const;
+    [[nodiscard]] StyledObject red() const;
+    [[nodiscard]] StyledObject green() const;
+    [[nodiscard]] StyledObject yellow() const;
+    [[nodiscard]] StyledObject blue() const;
+    [[nodiscard]] StyledObject magenta() const;
+    [[nodiscard]] StyledObject cyan() const;
+    [[nodiscard]] StyledObject white() const;
+    [[nodiscard]] StyledObject bright() const;
+    [[nodiscard]] StyledObject on_black() const;
+    [[nodiscard]] StyledObject on_red() const;
+    [[nodiscard]] StyledObject on_green() const;
+    [[nodiscard]] StyledObject on_yellow() const;
+    [[nodiscard]] StyledObject on_blue() const;
+    [[nodiscard]] StyledObject on_magenta() const;
+    [[nodiscard]] StyledObject on_cyan() const;
+    [[nodiscard]] StyledObject on_white() const;
+    [[nodiscard]] StyledObject on_bright() const;
+    [[nodiscard]] StyledObject bold() const;
+    [[nodiscard]] StyledObject dim() const;
+    [[nodiscard]] StyledObject italic() const;
+    [[nodiscard]] StyledObject underlined() const;
+    [[nodiscard]] StyledObject blink() const;
+    [[nodiscard]] StyledObject blink_fast() const;
+    [[nodiscard]] StyledObject reverse() const;
+    [[nodiscard]] StyledObject hidden() const;
+    [[nodiscard]] StyledObject strikethrough() const;
 
-    std::string str() const;
+    [[nodiscard]] std::string str() const;
 
 private:
     Style       style_;

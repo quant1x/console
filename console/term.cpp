@@ -76,7 +76,7 @@ std::optional<std::pair<int, int>> terminal_size(int fd) {
 #if defined(CONSOLE_COVERAGE_BUILD)
     return std::nullopt;
 #elif defined(_WIN32)
-    const HANDLE handle = GetStdHandle(fd == 1 ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
+    HANDLE handle = GetStdHandle(fd == 1 ? STD_OUTPUT_HANDLE : STD_ERROR_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     if (handle == INVALID_HANDLE_VALUE || GetConsoleScreenBufferInfo(handle, &info) == 0) {
         return std::nullopt;
@@ -96,7 +96,7 @@ void disable_stdin_echo() {
 #if defined(CONSOLE_COVERAGE_BUILD)
     // 覆盖率构建不触碰真实终端。
 #elif defined(_WIN32)
-    const HANDLE handle = GetStdHandle(STD_INPUT_HANDLE);
+    HANDLE handle = GetStdHandle(STD_INPUT_HANDLE);
     DWORD        mode   = 0;
     if (handle == INVALID_HANDLE_VALUE || handle == nullptr || GetConsoleMode(handle, &mode) == 0) {
         return;
@@ -162,7 +162,7 @@ bool TermFeatures::true_colors_supported() const {
     return std::string_view(value) == "truecolor" || std::string_view(value) == "24bit";
 }
 
-bool TermFeatures::is_msys_tty() const {
+bool TermFeatures::is_msys_tty() {
     return false;
 }
 
@@ -186,7 +186,7 @@ Term::Term(std::ostream &writer, bool buffered, TermTarget target, int fd, Style
     , buffered_(buffered)
     , target_(target)
     , fd_(fd)
-    , style_(std::move(style)) {
+    , style_(style) {
     is_tty_ = detail::is_terminal_fd(fd_);
 }
 
@@ -207,7 +207,7 @@ Term Term::buffered_stderr() {
 }
 
 Term Term::read_write_pair(std::istream &reader, std::ostream &writer, Style style, int fd) {
-    Term term(writer, false, TermTarget::ReadWritePair, fd, std::move(style));
+    Term term(writer, false, TermTarget::ReadWritePair, fd, style);
     term.reader_ = &reader;
     return term;
 }
@@ -333,7 +333,7 @@ void Term::hide_cursor() {
     write_str("\x1b[?25l");
 }
 
-char Term::read_char() {
+char32_t Term::read_char() {
     if (reader_ == nullptr) {
         return 0;
     }
