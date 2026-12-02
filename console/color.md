@@ -75,3 +75,14 @@
 - `mode=NONE` 时不解析、不输出 SGR。
 - Windows 控制台需先打开 `ENABLE_VIRTUAL_TERMINAL_PROCESSING`（由调用方负责），
   否则 SGR 会按普通文本打印。
+
+## Rust 对应
+
+| Python | Rust |
+| --- | --- |
+| `ColorChoice.AUTO / ALWAYS / NEVER` | `ColorChoice::Auto / Always / Never` |
+| `ColorMode.NONE / ANSI16 / ANSI256 / TRUECOLOR` | `ColorMode::None / Ansi16 / Ansi256 / TrueColor` |
+| `detect_color_mode(stream, choice, env)` | `detect_color_mode(is_tty, choice)` / `detect_color_mode_with(is_tty, choice, env)` |
+| `color_supported(stream, env)` | `color_supported(is_tty)` |
+| `Style(spec).render(text, mode=TRUECOLOR)` | `Style::new(spec).render(text, mode)`（无默认参数） |
+| `apply_ansi_style(text, spec, mode=TRUECOLOR)` | `apply_ansi_style(text, spec, mode)` |

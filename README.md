@@ -16,13 +16,21 @@ Python 是语义锚点（spec）：新能力先落 Python 实现与用例，`.md
 | 表格渲染 | 终端表格 | 规划中 |
 | 进度条 | 由 `mpb` 提供，复用本库的宽度与颜色 | 不在本仓 |
 
+## 多语言
+
+| 语言 | 入口 | 说明 |
+| --- | --- | --- |
+| Python | `console/*.py` | 语义锚点（spec），零第三方依赖 |
+| Rust | `Cargo.toml` + `console/*.rs` | 宽度表用 `unicode-width 0.2`，API 按 Python 契约对齐 |
+
 ## 安装
 
 ```sh
-pip install -e .
+pip install -e .   # Python
+cargo test         # Rust
 ```
 
-零第三方依赖，`requires-python >= 3.10`。
+Python 侧 `requires-python >= 3.10`；Rust 侧工具链由 `rust-toolchain.toml` 固定。
 
 ## 快速开始
 
@@ -37,12 +45,25 @@ accent = Style("green.bold")
 print(accent.render("+3.21%", mode), truncate("很长的一段中文标题", 10))
 ```
 
+```rust
+use console::color::{ColorMode, Style};
+use console::width::{measure_text_width, truncate};
+
+assert_eq!(measure_text_width("\x1b[31m中文\x1b[0m"), 4);
+assert_eq!(truncate("很长的一段中文标题", 11), "很长的一段…");
+assert_eq!(Style::new("#ff0000").render("涨幅", ColorMode::Ansi16), "\x1b[91m涨幅\x1b[0m");
+```
+
 ## 目录
 
 ```
+Cargo.toml      Rust crate（package = quant1x-console，lib = console）
 console/
+  lib.rs        Rust crate 入口，重导出 width / color
   width.py      字符宽度、ANSI 分段、测宽、切片、补白、截断
+  width.rs      width 的 Rust 实现
   width.md      宽度契约
   color.py      色深与着色开关探测、样式说明符
+  color.rs      color 的 Rust 实现
   color.md      颜色契约
 ```
