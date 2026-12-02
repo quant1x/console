@@ -4,12 +4,24 @@
 
 """颜色能力与样式渲染的用例。"""
 
+import sys
+import types
 import unittest
+from importlib.metadata import PackageNotFoundError
+from unittest.mock import patch
 
+import console as console_pkg
 from console.color import (
     ColorChoice,
     ColorMode,
     Style,
+    _256_to_16,
+    _256_to_rgb,
+    _is_forced,
+    _nearest_16,
+    _parse_hex,
+    _rgb_to_256,
+    _sgr_16,
     apply_ansi_style,
     color_supported,
     detect_color_mode,
@@ -141,6 +153,109 @@ class DetectColorModeTest(unittest.TestCase):
     def test_is_tty(self) -> None:
         self.assertTrue(is_tty(_Stream(True)))
         self.assertFalse(is_tty(object()))
+        self.assertIsInstance(is_tty(), bool)
+
+    def test_choice_accepts_strings(self) -> None:
+        self.assertIs(detect_color_mode(_Stream(True), "auto", {}), ColorMode.ANSI16)
+        self.assertIs(detect_color_mode(_Stream(True), "never", {}), ColorMode.NONE)
+
+    def test_colorterm_without_depth_signal(self) -> None:
+        self.assertIs(
+            detect_color_mode(_Stream(True), _TTY, {"COLORTERM": "kitty", "TERM": "xterm"}),
+            ColorMode.ANSI16,
+        )
+
+    def test_env_defaults_to_process_environment(self) -> None:
+        self.assertIsInstance(detect_color_mode(_Stream(False)), ColorMode)
+
+
+class ForceTest(unittest.TestCase):
+    def test_force_flags(self) -> None:
+        self.assertFalse(_is_forced({}))
+        self.assertFalse(_is_forced({"CLICOLOR_FORCE": ""}))
+        self.assertFalse(_is_forced({"FORCE_COLOR": "0"}))
+        self.assertTrue(_is_forced({"FORCE_COLOR": "1"}))
+        self.assertTrue(_is_forced({"CLICOLOR_FORCE": "1"}))
+
+
+class PaletteTest(unittest.TestCase):
+    def test_rgb_to_256_grayscale(self) -> None:
+        self.assertEqual(_rgb_to_256(0, 0, 0), 16)
+        self.assertEqual(_rgb_to_256(255, 255, 255), 231)
+        self.assertEqual(_rgb_to_256(100, 100, 100), 241)
+
+    def test_rgb_to_256_cube(self) -> None:
+        self.assertEqual(_rgb_to_256(95, 0, 0), 52)
+        self.assertEqual(_rgb_to_256(0, 95, 0), 22)
+        self.assertEqual(_rgb_to_256(0, 0, 95), 17)
+        self.assertEqual(_rgb_to_256(0, 0, 200), 20)
+        self.assertEqual(_rgb_to_256(47, 0, 0), 16)
+        self.assertEqual(_rgb_to_256(114, 0, 0), 52)
+
+    def test_256_to_rgb(self) -> None:
+        self.assertEqual(_256_to_rgb(1), (128, 0, 0))
+        self.assertEqual(_256_to_rgb(21), (0, 0, 255))
+        self.assertEqual(_256_to_rgb(231), (255, 255, 255))
+        self.assertEqual(_256_to_rgb(232), (8, 8, 8))
+        self.assertEqual(_256_to_rgb(255), (238, 238, 238))
+
+    def test_nearest_16_and_sgr(self) -> None:
+        self.assertEqual(_nearest_16((255, 0, 0)), 9)
+        self.assertEqual(_nearest_16((0, 0, 0)), 0)
+        self.assertEqual(_nearest_16((255, 255, 255)), 15)
+        self.assertEqual(_256_to_16(196), 9)
+        self.assertEqual(_sgr_16(1, True), "31")
+        self.assertEqual(_sgr_16(9, True), "91")
+        self.assertEqual(_sgr_16(1, False), "41")
+        self.assertEqual(_sgr_16(9, False), "101")
+
+    def test_parse_hex(self) -> None:
+        self.assertEqual(_parse_hex("ff"), 255)
+        self.assertIsNone(_parse_hex("f"))
+        self.assertIsNone(_parse_hex("zz"))
+
+
+class StyleEdgeTest(unittest.TestCase):
+    def test_256_colors_across_depths(self) -> None:
+        self.assertEqual(Style("42").render("x", ColorMode.TRUECOLOR), "\x1b[38;5;42mx\x1b[0m")
+        self.assertEqual(Style("42").render("x", ColorMode.ANSI256), "\x1b[38;5;42mx\x1b[0m")
+        self.assertTrue(Style("42").render("x", ColorMode.ANSI16).startswith("\x1b[3"))
+
+        self.assertEqual(Style("on_17").render("x", ColorMode.TRUECOLOR), "\x1b[48;5;17mx\x1b[0m")
+        self.assertEqual(Style("on_17").render("x", ColorMode.ANSI256), "\x1b[48;5;17mx\x1b[0m")
+        self.assertTrue(Style("on_17").render("x", ColorMode.ANSI16).startswith("\x1b[4"))
+
+    def test_named_background_across_depths(self) -> None:
+        self.assertEqual(Style("on_red").render("x", ColorMode.TRUECOLOR), "\x1b[41mx\x1b[0m")
+        self.assertEqual(Style("on_red").render("x", ColorMode.ANSI16), "\x1b[41mx\x1b[0m")
+        self.assertEqual(Style("on_bright.on_green").render("x", ColorMode.ANSI16), "\x1b[102mx\x1b[0m")
+        self.assertEqual(Style("on_bright.on_green").render("x", ColorMode.TRUECOLOR), "\x1b[48;5;10mx\x1b[0m")
+
+    def test_rgb_background_across_depths(self) -> None:
+        self.assertEqual(Style("on_#112233").render("x", ColorMode.ANSI256), "\x1b[48;5;17mx\x1b[0m")
+        self.assertEqual(Style("on_#112233").render("x", ColorMode.ANSI16), "\x1b[40mx\x1b[0m")
+
+    def test_attribute_only_style(self) -> None:
+        self.assertEqual(Style("bold").render("x"), "\x1b[1mx\x1b[0m")
+
+    def test_invalid_parts_are_dropped(self) -> None:
+        for spec in ("on_300", "300", "on_x", "x", "#12345", "on_#11223", "#gggggg", "on_#gggggg"):
+            self.assertEqual(Style(spec).render("x"), "x", spec)
+
+
+class VersionTest(unittest.TestCase):
+    def test_generated_version_wins(self) -> None:
+        fake = types.ModuleType("console._version")
+        fake.version = "9.9.9"
+        with patch.dict(sys.modules, {"console._version": fake}):
+            self.assertEqual(console_pkg._get_version(), "9.9.9")
+
+    def test_metadata_and_fallback(self) -> None:
+        with patch.dict(sys.modules, {"console._version": None}):
+            with patch.object(console_pkg, "_package_version", return_value="1.2.3"):
+                self.assertEqual(console_pkg._get_version(), "1.2.3")
+            with patch.object(console_pkg, "_package_version", side_effect=PackageNotFoundError):
+                self.assertEqual(console_pkg._get_version(), "0.0.0")
 
 
 if __name__ == "__main__":

@@ -40,6 +40,16 @@ local_scheme = "no-local-version"
 testpaths = ["console"]
 python_files = ["*_test.py"]
 
+[tool.coverage.run]
+branch = true
+source = ["console"]
+omit = ["console/*_test.py", "console/_version.py"]
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = true
+
 [tool.ruff]
 line-length = 120
 target-version = "py310"

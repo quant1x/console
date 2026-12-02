@@ -6,6 +6,7 @@
 
 import unittest
 
+from console import width as width_mod
 from console.width import (
     DEFAULT_WIDTH,
     Width,
@@ -150,6 +151,108 @@ class TruncateTest(unittest.TestCase):
         out = truncate(_RED + "abcdef" + _RESET, 4)
         self.assertEqual(out, _RED + "abc…" + _RESET)
         self.assertEqual(measure_text_width(out), 4)
+
+    def test_ellipsis_already_closes_sgr(self) -> None:
+        self.assertEqual(truncate(_RED + "abcdef", 3, _RESET), _RED + "abc" + _RESET)
+
+
+class WidthEntryTest(unittest.TestCase):
+    def tearDown(self) -> None:
+        DEFAULT_WIDTH.set_default_cjk(False)
+
+    def test_instance_str_and_ansi_str(self) -> None:
+        width = Width()
+        self.assertEqual(width.str("a中"), 3)
+        self.assertEqual(width.ansi_str(_RED + "a中" + _RESET), 3)
+
+
+class PadEdgesTest(unittest.TestCase):
+    def test_exact_width_is_returned_as_is(self) -> None:
+        self.assertEqual(pad_and_truncate("abc", 3, "<", True), "abc")
+
+    def test_center_and_right_truncation(self) -> None:
+        self.assertEqual(pad_and_truncate("abcdef", 3, "^", True), "bcd")
+        self.assertEqual(pad_and_truncate("abcdef", 3, ">", True), "def")
+
+
+class TransitionTest(unittest.TestCase):
+    """覆盖 ANSI 状态机的每条迁移，保证分段行为与 mpb 一致。"""
+
+    START = width_mod._ANSI_START
+    S1 = width_mod._ANSI_S1
+    S2 = width_mod._ANSI_S2
+    S3 = width_mod._ANSI_S3
+    S4 = width_mod._ANSI_S4
+    S5 = width_mod._ANSI_S5
+    S6 = width_mod._ANSI_S6
+    S7 = width_mod._ANSI_S7
+    S8 = width_mod._ANSI_S8
+    S9 = width_mod._ANSI_S9
+    S10 = width_mod._ANSI_S10
+    S11 = width_mod._ANSI_S11
+    TRAP = width_mod._ANSI_TRAP
+
+    def test_escape(self) -> None:
+        for start in ("\x1b", "\x9b"):
+            self.assertEqual(width_mod._transition(self.START, start), self.S1)
+            self.assertEqual(width_mod._transition(self.S1, start), self.TRAP)
+
+    def test_charset_prefix(self) -> None:
+        for c in ("(", ")"):
+            self.assertEqual(width_mod._transition(self.S1, c), self.S2)
+            self.assertEqual(width_mod._transition(self.S2, c), self.S4)
+            self.assertEqual(width_mod._transition(self.S4, c), self.S4)
+            self.assertEqual(width_mod._transition(self.S3, c), self.TRAP)
+
+    def test_semicolon(self) -> None:
+        for state in (self.S1, self.S2, self.S4):
+            self.assertEqual(width_mod._transition(state, ";"), self.S4)
+        for state in (self.S5, self.S6, self.S7, self.S8, self.S10):
+            self.assertEqual(width_mod._transition(state, ";"), self.S10)
+        self.assertEqual(width_mod._transition(self.S3, ";"), self.TRAP)
+
+    def test_csi_leads(self) -> None:
+        for c in ("[", "#", "?"):
+            self.assertEqual(width_mod._transition(self.S1, c), self.S4)
+            self.assertEqual(width_mod._transition(self.S2, c), self.S4)
+            self.assertEqual(width_mod._transition(self.S4, c), self.S4)
+            self.assertEqual(width_mod._transition(self.S5, c), self.TRAP)
+
+    def test_digit_0_2(self) -> None:
+        for state in (self.S1, self.S4):
+            self.assertEqual(width_mod._transition(state, "0"), self.S5)
+        self.assertEqual(width_mod._transition(self.S2, "0"), self.S3)
+        self.assertEqual(width_mod._transition(self.S5, "0"), self.S6)
+        self.assertEqual(width_mod._transition(self.S6, "0"), self.S7)
+        self.assertEqual(width_mod._transition(self.S7, "0"), self.S8)
+        self.assertEqual(width_mod._transition(self.S8, "0"), self.S9)
+        self.assertEqual(width_mod._transition(self.S10, "0"), self.S5)
+        for state in (self.START, self.S3, self.S9, self.S11, self.TRAP):
+            self.assertEqual(width_mod._transition(state, "0"), self.TRAP)
+
+    def test_digit_3_9(self) -> None:
+        for state in (self.S1, self.S2, self.S4, self.S10):
+            self.assertEqual(width_mod._transition(state, "9"), self.S5)
+        self.assertEqual(width_mod._transition(self.S5, "9"), self.S6)
+        self.assertEqual(width_mod._transition(self.S6, "9"), self.S7)
+        self.assertEqual(width_mod._transition(self.S7, "9"), self.S8)
+        self.assertEqual(width_mod._transition(self.S8, "9"), self.S9)
+        for state in (self.START, self.S3, self.S9, self.S11, self.TRAP):
+            self.assertEqual(width_mod._transition(state, "9"), self.TRAP)
+
+    def test_final_chars(self) -> None:
+        for state in (self.S1, self.S2, self.S4, self.S5, self.S6, self.S7, self.S8, self.S10):
+            self.assertEqual(width_mod._transition(state, "m"), self.S11)
+        for state in (self.START, self.S3, self.S9, self.S11, self.TRAP):
+            self.assertEqual(width_mod._transition(state, "m"), self.TRAP)
+
+    def test_other_chars_fall_into_trap(self) -> None:
+        self.assertEqual(width_mod._transition(self.S1, "x"), self.TRAP)
+        self.assertEqual(width_mod._is_final_char("A"), True)
+        self.assertEqual(width_mod._is_final_char("R"), True)
+        self.assertEqual(width_mod._is_final_char("c"), True)
+        self.assertEqual(width_mod._is_final_char("n"), True)
+        self.assertEqual(width_mod._is_final_char("x"), False)
 
 
 if __name__ == "__main__":
