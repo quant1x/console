@@ -60,6 +60,10 @@ use console::width::{measure_text_width, truncate};
 assert_eq!(measure_text_width("\x1b[31m中文\x1b[0m"), 4);
 assert_eq!(truncate("很长的一段中文标题", 11), "很长的一段…");
 assert_eq!(Style::new("#ff0000").render("涨幅", ColorMode::Ansi16), "\x1b[91m涨幅\x1b[0m");
+assert_eq!(
+    Style::builder().green().bold().render("ok", ColorMode::Ansi16),
+    "\x1b[32m\x1b[1mok\x1b[0m"
+);
 ```
 
 ## C++ 流式着色

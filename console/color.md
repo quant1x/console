@@ -87,6 +87,9 @@
 | `Style(spec).render(text, mode=TRUECOLOR)` | `Style::new(spec).render(text, mode)`（无默认参数） |
 | `apply_ansi_style(text, spec, mode=TRUECOLOR)` | `apply_ansi_style(text, spec, mode)` |
 
+Rust 另提供链式构建：`Style::builder().red().on_blue().bold()`，以及 `Color` /
+`Attribute` 枚举与 `Style::from_dotted_str`，语义与点分说明符一致。
+
 ## Go / C++ / Zig 对应
 
 | 语义 | Go | C++ | Zig |
