@@ -54,6 +54,20 @@ assert_eq!(truncate("很长的一段中文标题", 11), "很长的一段…");
 assert_eq!(Style::new("#ff0000").render("涨幅", ColorMode::Ansi16), "\x1b[91m涨幅\x1b[0m");
 ```
 
+## 测试与覆盖率
+
+```sh
+python -m pytest console -q                              # Python 用例
+python -m coverage run --branch -m pytest console -q     # Python 覆盖率（行 + 分支）
+python -m coverage report                                # 门槛 100%，低于则失败
+
+cargo test                                               # Rust 单元用例 + 对拍
+cargo llvm-cov --lib --fail-under-lines 100              # Rust 库覆盖率（行/区域/函数）
+```
+
+`tests/parity_cases.tsv` 是 Python 与 Rust 共用的对拍语料，由 Python spec 生成；
+`console/parity_test.py` 与 `tests/parity.rs` 读同一份文件，要求两边输出逐字一致。
+
 ## 目录
 
 ```
