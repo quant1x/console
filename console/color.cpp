@@ -53,9 +53,6 @@ std::optional<int> parse_int(std::string_view value) {
 }
 
 std::optional<std::uint8_t> parse_hex2(std::string_view value) {
-    if (value.size() != 2) {
-        return std::nullopt;
-    }
     unsigned parsed = 0;
     auto     result = std::from_chars(value.data(), value.data() + value.size(), parsed, 16);
     if (result.ec != std::errc{} || result.ptr != value.data() + value.size()) {

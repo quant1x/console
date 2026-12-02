@@ -187,8 +187,86 @@ void test_color() {
     CHECK(apply_ansi_style("x", "red", ColorMode::TrueColor) == "\x1b[31mx\x1b[0m");
 }
 
-void test_parity(const std::string &path) {
-    std::ifstream in(path, std::ios::binary);
+void test_edges() {
+    using namespace console;
+    CHECK(is_terminal(0) == is_terminal(0));
+    CHECK(stdout_is_terminal() == is_terminal(1));
+    CHECK(stderr_is_terminal() == is_terminal(2));
+    CHECK(Style("red").spec() == "red");
+    CHECK(detect_color_mode(true) == detect_color_mode(true));
+
+    const auto env_of = [](std::vector<std::pair<std::string, std::string>> pairs) {
+        return [pairs = std::move(pairs)](std::string_view key) -> std::optional<std::string> {
+            for (const auto &[name, value] : pairs) {
+                if (name == key) {
+                    return value;
+                }
+            }
+            return std::nullopt;
+        };
+    };
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"TERM", "XTERM"}})) == ColorMode::Ansi16);
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"COLORTERM", "TRUECOLOR"}})) == ColorMode::TrueColor);
+    CHECK(detect_color_mode_with(true, ColorChoice::Auto, env_of({{"TERM", "xterm-256COLOR"}})) == ColorMode::Ansi256);
+
+    // 灰度与 256 色降级
+    CHECK(Style("#000000").render("x", ColorMode::Ansi256) == "\x1b[38;5;16mx\x1b[0m");
+    CHECK(Style("#ffffff").render("x", ColorMode::Ansi256) == "\x1b[38;5;231mx\x1b[0m");
+    CHECK(Style("#646464").render("x", ColorMode::Ansi256) == "\x1b[38;5;241mx\x1b[0m");
+    CHECK(Style("#646464").render("x", ColorMode::Ansi16) == "\x1b[90mx\x1b[0m");
+    CHECK(Style("on_#646464").render("x", ColorMode::Ansi256) == "\x1b[48;5;241mx\x1b[0m");
+    CHECK(Style("240").render("x", ColorMode::TrueColor) == "\x1b[38;5;240mx\x1b[0m");
+    CHECK(Style("240").render("x", ColorMode::Ansi16).rfind("\x1b[", 0) == 0);
+    CHECK(Style("1").render("x", ColorMode::Ansi16) == "\x1b[31mx\x1b[0m");
+    CHECK(Style("on_240").render("x", ColorMode::Ansi16).rfind("\x1b[", 0) == 0);
+    CHECK(Style("on_240").render("x", ColorMode::TrueColor) == "\x1b[48;5;240mx\x1b[0m");
+    CHECK(Style("bright.red").render("x", ColorMode::Ansi256) == "\x1b[38;5;9mx\x1b[0m");
+    CHECK(Style("on_bright.on_green").render("x", ColorMode::Ansi256) == "\x1b[48;5;10mx\x1b[0m");
+    CHECK(Style("on_#112233").render("x", ColorMode::Ansi256) == "\x1b[48;5;17mx\x1b[0m");
+    CHECK(Style("on_#112233").render("x", ColorMode::Ansi16) == "\x1b[40mx\x1b[0m");
+    CHECK(Style("red").render("x", ColorMode::Ansi256) == "\x1b[31mx\x1b[0m");
+
+    // 空片段与非法片段
+    for (const std::string_view spec : {"red.", ".", "on_", "on_.", "300", "on_300"}) {
+        (void)Style(std::string(spec)).render("x", ColorMode::TrueColor);
+    }
+
+    // 非法 UTF-8：不完整 / 非法首字节 / 非法续字节
+    const std::string bad_lead("\xFF", 1);
+    const std::string truncated("\xE4\xB8", 2);
+    const std::string bad_cont("\xE4\x41\x41", 3);
+    CHECK(measure_text_width(bad_lead) == 1);
+    CHECK(measure_text_width(truncated) == 2);
+    CHECK(measure_text_width(bad_cont) == 3);
+    CHECK(measure_text_width("😀") == 2);
+
+    // 覆盖 ANSI 状态机的各迁移
+    const std::vector<std::string> ansi_inputs = {
+        "\x1b(B",    "\x1b)",      "\x1b((",    "\x1b(",      "\x1b#8",  "\x1b?25h",
+        "\x1b[;",    "\x1b[0;",    "\x1b[0;1;2;3;4;5m",       "\x1b[9m", "\x1b(0m",
+        "\x1b[38;5;196m",          "\x1b\x1b",  "\x1b[0x",    "\x1b(B\x1b",
+        "\x1b[0(",   "\x1b(0;",    "\x1b[0[",   "\x1b" "0",    "\x1b[0000m",
+        "\x1b[9999m",               "\x1b(09",   "\x1b(00",    "\x1bm",   "\x1b(m",
+        "\x1b[m",    "\x1b(0(",     "\x1b[00000m",             "\x1b(9",
+        "\x1b[99999m",              "\x1b" "9",
+    };
+    for (const auto &input : ansi_inputs) {
+        (void)measure_text_width(input);
+        (void)ansi_slice(input, 0, 1);
+        (void)ansi_segments(input);
+    }
+
+    // 字符宽度入口
+    CHECK(char_width(0x110000) == 1);
+    Width width;
+    width.set_default_cjk(true);
+    CHECK(default_cjk());
+    width.set_default_cjk(false);
+    CHECK(ansi_slice("abcdef", -3, 2) == "ab");
+    CHECK(pad_and_truncate("\x1b[31mabcdef", 3, '>', true).size() > 0);
+}
+
+void test_parity(const std::string &path) {    std::ifstream in(path, std::ios::binary);
     if (!in) {
         std::cerr << "无法打开对拍语料: " << path << '\n';
         ++g_failures;
@@ -238,6 +316,7 @@ void test_parity(const std::string &path) {
 int main(int argc, char **argv) {
     test_width();
     test_color();
+    test_edges();
     if (argc > 1) {
         test_parity(argv[1]);
     } else {
