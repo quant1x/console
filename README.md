@@ -72,11 +72,23 @@ python -m coverage report                                # 门槛 100%，低于�
 cargo test                                               # Rust 单元用例 + 对拍
 cargo llvm-cov --lib --fail-under-lines 100              # Rust 库覆盖率（行/区域/函数）
 
-go test ./console -cover                                 # Go 用例 + 覆盖率
-zig build test                                           # Zig 用例 + 对拍
+go test ./console -cover                                 # Go 用例 + 覆盖率（语句 100%）
+
+# C++：clang 源码插桩，行覆盖 100%（用例文件不计入分母）
+cmake -S . -B build-cov -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DCONSOLE_COVERAGE=ON
+cmake --build build-cov
+LLVM_PROFILE_FILE=cov.profraw ./build-cov/console_tests.exe tests/parity_cases.tsv
+llvm-profdata merge -sparse cov.profraw -o cov.profdata
+llvm-cov report ./build-cov/console_tests.exe -instr-profile=cov.profdata -ignore-filename-regex="tests[\\/]"
+
+# Zig：Linux/macOS 下用 gdb 断点统计行覆盖（Zig 0.17.1 无内建插桩）
+sh scripts/zig_coverage.sh
 ```
 
-`tests/parity_cases.tsv` 是各语言共用的对拍语料，由 Python spec 生成
+Zig 0.17.1 没有覆盖率插桩，kcov 43 也读不出它的 DWARF 行表；`scripts/zig_coverage.sh`
+改为按 `.debug_line` 的地址下断点，命中即计为覆盖，当前为 `424/424`。
+
+`tests/parity_cases.tsv` 是五语言共用的对拍语料，由 Python spec 生成
 （`tests/gen_parity_cases.py`）；Python、Rust、Go、C++、Zig 的用例读同一份文件，
 要求输出逐字一致。
 
@@ -105,4 +117,7 @@ tests/
   gen_parity_cases.py
   parity.rs          Rust 对拍
   console_test.cpp   C++ 用例 + 对拍
+scripts/
+  zig_coverage.sh    Zig 行覆盖（Linux/macOS，gdb 断点）
+  zig_coverage.py
 ```
