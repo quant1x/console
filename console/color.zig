@@ -261,26 +261,34 @@ pub const Style = struct {
             return allocator.dupe(u8, text);
         }
 
-        var params = std.ArrayList([]u8).empty;
+        var params: [16][]u8 = undefined;
+        var count: usize = 0;
         defer {
-            for (params.items) |param| allocator.free(param);
-            params.deinit(allocator);
+            for (params[0..count]) |param| allocator.free(param);
         }
-        if (try fgParam(allocator, self.parsed, mode)) |param| try params.append(allocator, param);
-        if (try bgParam(allocator, self.parsed, mode)) |param| try params.append(allocator, param);
+
+        if (try fgParam(allocator, self.parsed, mode)) |param| {
+            params[count] = param;
+            count += 1;
+        }
+        if (try bgParam(allocator, self.parsed, mode)) |param| {
+            params[count] = param;
+            count += 1;
+        }
         var bit: u4 = 0;
         while (bit < 9) : (bit += 1) {
             if (self.parsed.attr_bits & (@as(u16, 1) << bit) != 0) {
-                try params.append(allocator, try std.fmt.allocPrint(allocator, "{d}", .{bit + 1}));
+                params[count] = try std.fmt.allocPrint(allocator, "{d}", .{bit + 1});
+                count += 1;
             }
         }
-        if (params.items.len == 0) {
+        if (count == 0) {
             return allocator.dupe(u8, text);
         }
 
         var out = std.ArrayList(u8).empty;
         errdefer out.deinit(allocator);
-        for (params.items) |param| {
+        for (params[0..count]) |param| {
             try out.appendSlice(allocator, "\x1b[");
             try out.appendSlice(allocator, param);
             try out.append(allocator, 'm');
@@ -310,7 +318,6 @@ fn equalsIgnoreCase(a: []const u8, b: []const u8) bool {
 
 fn containsIgnoreCase(haystack: []const u8, needle: []const u8) bool {
     if (needle.len == 0) return true;
-    if (haystack.len < needle.len) return false;
     var index: usize = 0;
     while (index + needle.len <= haystack.len) : (index += 1) {
         if (equalsIgnoreCase(haystack[index .. index + needle.len], needle)) return true;
@@ -373,6 +380,8 @@ fn isForced(env: *const fn ([]const u8) ?[]const u8) bool {
     return false;
 }
 
+// --- tests ---
+
 test "style rendering" {
     const allocator = std.testing.allocator;
     const cases = [_]struct { spec: []const u8, text: []const u8, mode: ColorMode, want: []const u8 }{
@@ -408,9 +417,58 @@ test "detect color mode" {
         fn empty(_: []const u8) ?[]const u8 {
             return null;
         }
+        fn dumb(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "TERM")) return "DUMB";
+            return null;
+        }
+        fn color256(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "TERM")) return "xterm-256COLOR";
+            return null;
+        }
+        fn trueColor(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "COLORTERM")) return "TRUECOLOR";
+            return null;
+        }
+        fn clicolor(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "CLICOLOR")) return "0";
+            return null;
+        }
+        fn force(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "FORCE_COLOR")) return "1";
+            return null;
+        }
+        fn plainTerm(key: []const u8) ?[]const u8 {
+            if (std.mem.eql(u8, key, "TERM")) return "XTERM";
+            return null;
+        }
     };
     try std.testing.expectEqual(ColorMode.none, detectColorModeWith(false, .auto, &Fake.env));
     try std.testing.expectEqual(ColorMode.none, detectColorModeWith(true, .never, &Fake.env));
     try std.testing.expectEqual(ColorMode.ansi256, detectColorModeWith(false, .always, &Fake.empty));
     try std.testing.expectEqual(ColorMode.ansi16, detectColorModeWith(true, .auto, &Fake.empty));
+    try std.testing.expectEqual(ColorMode.none, detectColorModeWith(true, .auto, &Fake.dumb));
+    try std.testing.expectEqual(ColorMode.ansi256, detectColorModeWith(true, .auto, &Fake.color256));
+    try std.testing.expectEqual(ColorMode.true_color, detectColorModeWith(true, .auto, &Fake.trueColor));
+    try std.testing.expectEqual(ColorMode.none, detectColorModeWith(true, .auto, &Fake.clicolor));
+    try std.testing.expectEqual(ColorMode.ansi16, detectColorModeWith(false, .auto, &Fake.force));
+    try std.testing.expectEqual(ColorMode.ansi16, detectColorModeWith(true, .auto, &Fake.plainTerm));
+    try std.testing.expect(!containsIgnoreCase("XTERM", "256color"));
+    try std.testing.expect(containsIgnoreCase("xterm-256color", "256color"));
+}
+
+test "256 palette gray and oom" {
+    const allocator = std.testing.allocator;
+    const styled = try Style.init("240").render(allocator, "x", .ansi16);
+    defer allocator.free(styled);
+    try std.testing.expect(styled.len > 0);
+    try std.testing.expectEqual([3]u8{ 88, 88, 88 }, rgb256ToRgb(240));
+}
+
+fn renderOom(allocator: std.mem.Allocator) !void {
+    const text = try Style.init("red.bold.on_blue").render(allocator, "x", .true_color);
+    allocator.free(text);
+}
+
+test "render unwinds on allocation failure" {
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, renderOom, .{});
 }

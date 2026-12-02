@@ -341,6 +341,8 @@ pub fn truncateWith(
     return out;
 }
 
+// --- tests ---
+
 test "width table and cjk switch" {
     try std.testing.expectEqual(@as(usize, 1), charWidth('a'));
     try std.testing.expectEqual(@as(usize, 0), charWidth(0x1B));
@@ -352,4 +354,43 @@ test "width table and cjk switch" {
 test "measure skips ansi" {
     try std.testing.expectEqual(@as(usize, 4), measureTextWidth("\x1b[31m中文\x1b[0m"));
     try std.testing.expectEqual(@as(usize, 0), measureTextWidth(""));
+}
+
+test "invalid utf8 and unmapped codepoints" {
+    try std.testing.expectEqual(@as(usize, 1), charWidthWith(0x110000, false));
+    try std.testing.expectEqual(@as(usize, 1), measureTextWidth("\xFF"));
+    try std.testing.expectEqual(@as(usize, 2), measureTextWidth("\xE4\xB8"));
+    try std.testing.expectEqual(@as(usize, 1), measureTextWidth("\xE4\x41\x41"));
+}
+
+test "ansi state machine branches" {
+    const inputs = [_][]const u8{
+        "\x1b(B",   "\x1b)",       "\x1b((",            "\x1b(",   "\x1b#8",  "\x1b?25h",
+        "\x1b[;",   "\x1b[0;",     "\x1b[0;1;2;3;4;5m", "\x1b[9m", "\x1b(0m", "\x1b[38;5;196m",
+        "\x1b\x1b", "\x1b[0x",     "\x1b(B\x1b",        "\x1b[0(", "\x1b(0;", "\x1b[0[",
+        "\x1b0",    "\x1b[00000m", "\x1b[99999m",       "\x1b(9",  "\x1b(09", "\x1b(00",
+        "\x1b9",
+    };
+    for (inputs) |input| {
+        _ = measureTextWidth(input);
+        const sliced = try ansiSlice(std.testing.allocator, input, 0, 1);
+        std.testing.allocator.free(sliced);
+        const segments = try ansiSegments(std.testing.allocator, input);
+        std.testing.allocator.free(segments);
+    }
+}
+
+fn segmentsOom(allocator: std.mem.Allocator) !void {
+    const segments = try ansiSegments(allocator, "abc");
+    allocator.free(segments);
+}
+
+fn sliceOom(allocator: std.mem.Allocator) !void {
+    const sliced = try ansiSlice(allocator, "\x1b[31mabc", 0, 3);
+    allocator.free(sliced);
+}
+
+test "allocation failures unwind cleanly" {
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, segmentsOom, .{});
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, sliceOom, .{});
 }
