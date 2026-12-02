@@ -34,12 +34,14 @@ if (WIN32)
     target_compile_definitions(console PRIVATE _CRT_SECURE_NO_WARNINGS)
 endif ()
 
-option(CONSOLE_COVERAGE "Enable clang source-based coverage instrumentation" OFF)
+option(CONSOLE_COVERAGE "Enable clang coverage instrumentation" OFF)
 if (CONSOLE_COVERAGE)
     if (NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         message(FATAL_ERROR "CONSOLE_COVERAGE 需要 clang++")
     endif ()
-    target_compile_options(console PUBLIC -fprofile-instr-generate -fcoverage-mapping)
+    target_compile_options(console PUBLIC
+        -fprofile-instr-generate
+        -fcoverage-mapping)
     target_link_options(console PUBLIC -fprofile-instr-generate)
     target_compile_definitions(console PUBLIC CONSOLE_COVERAGE_BUILD)
 endif ()
@@ -51,8 +53,10 @@ if (CONSOLE_BUILD_TESTS)
     target_link_libraries(console_tests PRIVATE console)
     if (MSVC)
         target_compile_options(console_tests PRIVATE /utf-8)
-        target_compile_definitions(console_tests PRIVATE _CRT_SECURE_NO_WARNINGS)
+        target_compile_definitions(console_tests PRIVATE
+            _CRT_SECURE_NO_WARNINGS)
     endif ()
     add_test(NAME console_tests
-        COMMAND console_tests ${CMAKE_CURRENT_SOURCE_DIR}/tests/parity_cases_console_rs.tsv)
+        COMMAND console_tests
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/parity_cases_console_rs.tsv)
 endif ()
