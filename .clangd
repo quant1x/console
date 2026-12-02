@@ -1,7 +1,8 @@
-# clangd 读取 CMake 导出的编译数据库（build/compile_commands.json）。
-# 本项目要求 C++20；数据库缺失时也按 C++20 解析，避免回落到 clangd 默认的 C++14。
+# clangd 读取 CMake 导出的编译数据库（build-cpp/compile_commands.json）。
+# 生成：cmake -S . -B build-cpp -G Ninja -DCMAKE_BUILD_TYPE=Debug
+# 独立于 build/，避免与 setuptools 的构建目录冲突。
 CompileFlags:
-  CompilationDatabase: build
+  CompilationDatabase: build-cpp
   Add:
     - -std=c++20
     - -I.

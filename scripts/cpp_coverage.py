@@ -8,8 +8,8 @@
 只统计库源文件，测试文件不参与；行/分支/函数/区域任一未全覆盖即以非零退出。
 
 用法（仓库根执行）：
-    LLVM_PROFILE_FILE=build/console_tests.profraw ./build/console_tests tests/parity_cases_console_rs.tsv
-    python3 scripts/cpp_coverage.py build/console_tests build/console_tests.profraw build/console_tests.profdata
+    LLVM_PROFILE_FILE=build-cpp/console_tests.profraw ./build-cpp/console_tests tests/parity_cases_console_rs.tsv
+    python3 scripts/cpp_coverage.py build-cpp/console_tests build-cpp/console_tests.profraw build-cpp/console_tests.profdata
 """
 
 import glob

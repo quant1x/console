@@ -44,6 +44,7 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+build-cpp/
 # CMake 在仓库根生成的一次性"系统信息"工程(工具链探测的副产物, 不是源码)
 __cmake_systeminformation/
 develop-eggs/

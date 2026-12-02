@@ -66,11 +66,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: 配置
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -S . -B build-cpp -DCMAKE_BUILD_TYPE=Debug
       - name: 构建
-        run: cmake --build build --config Debug
+        run: cmake --build build-cpp --config Debug
       - name: 测试
-        run: ctest --test-dir build -C Debug --output-on-failure
+        run: ctest --test-dir build-cpp -C Debug --output-on-failure
 
   cpp-coverage:
     runs-on: ubuntu-latest
@@ -81,13 +81,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang llvm
       - name: 配置（源码级覆盖率）
-        run: cmake -S . -B build -DCMAKE_CXX_COMPILER=clang++ -DCONSOLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
+        run: cmake -S . -B build-cpp -DCMAKE_CXX_COMPILER=clang++ -DCONSOLE_COVERAGE=ON -DCMAKE_BUILD_TYPE=Debug
       - name: 构建
-        run: cmake --build build
+        run: cmake --build build-cpp
       - name: 运行
-        run: LLVM_PROFILE_FILE=build/console_tests.profraw ./build/console_tests tests/parity_cases_console_rs.tsv
+        run: LLVM_PROFILE_FILE=build-cpp/console_tests.profraw ./build-cpp/console_tests tests/parity_cases_console_rs.tsv
       - name: 校验行/分支/函数/区域 100%
-        run: python3 scripts/cpp_coverage.py build/console_tests build/console_tests.profraw build/console_tests.profdata
+        run: python3 scripts/cpp_coverage.py build-cpp/console_tests build-cpp/console_tests.profraw build-cpp/console_tests.profdata
 
   zig:
     runs-on: ubuntu-latest
