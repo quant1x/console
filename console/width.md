@@ -31,4 +31,4 @@
 - `strip_ansi_codes` 与 `WithoutAnsi` 只保留非 ANSI 部分；
 - 支持 CSI、OSC、DCS 与 C1 `0x9B`。
 
-Go 与 C++ 已迁移；Zig 仍在 Phase 1b 迁移中。
+Python / Go / C++ / Zig 均已迁移到本契约。

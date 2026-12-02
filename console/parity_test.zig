@@ -1,14 +1,15 @@
 // Copyright (C) 2026 Quant1X <wangfengxy@sina.cn>
 // SPDX-License-Identifier: MIT
 
-//! 对拍：按通仓库的 tests/parity_cases.tsv 校验 Zig 实现。
+//! 对拍：按 tests/parity_cases_console_rs.tsv 校验 Zig 实现。
 
 const std = @import("std");
 const console = @import("console.zig");
 const width = console.width;
-const color = console.color;
+const style = console.style;
+const ansi = console.ansi;
 
-const parity_path = "tests/parity_cases.tsv";
+const parity_path = "tests/parity_cases_console_rs.tsv";
 
 fn nibble(ch: u8) !u8 {
     return switch (ch) {
@@ -30,11 +31,10 @@ fn decodeHex(allocator: std.mem.Allocator, hex: []const u8) ![]u8 {
     return out;
 }
 
-fn parseMode(name: []const u8) color.ColorMode {
-    if (std.mem.eql(u8, name, "none")) return .none;
-    if (std.mem.eql(u8, name, "16")) return .ansi16;
-    if (std.mem.eql(u8, name, "256")) return .ansi256;
-    return .true_color;
+fn alignmentOf(name: []const u8) width.Alignment {
+    if (std.mem.eql(u8, name, "l")) return .left;
+    if (std.mem.eql(u8, name, "c")) return .center;
+    return .right;
 }
 
 fn runCase(
@@ -46,27 +46,32 @@ fn runCase(
     c: []const u8,
 ) ![]u8 {
     if (std.mem.eql(u8, op, "measure")) {
-        return std.fmt.allocPrint(allocator, "{d}", .{width.measureTextWidth(text)});
+        return std.fmt.allocPrint(allocator, "{d}", .{try width.measureTextWidth(allocator, text)});
+    }
+    if (std.mem.eql(u8, op, "strip")) {
+        return ansi.stripAnsiCodes(allocator, text);
     }
     if (std.mem.eql(u8, op, "truncate")) {
         const target = try std.fmt.parseInt(usize, a, 10);
-        const ellipsis = try decodeHex(allocator, b);
-        defer allocator.free(ellipsis);
-        return width.truncateWith(allocator, text, target, ellipsis);
+        const tail = try decodeHex(allocator, b);
+        defer allocator.free(tail);
+        return width.truncateStr(allocator, text, target, tail);
     }
     if (std.mem.eql(u8, op, "pad")) {
         const target = try std.fmt.parseInt(usize, a, 10);
-        return width.padAndTruncate(allocator, text, target, b[0], std.mem.eql(u8, c, "1"));
+        const tail = if (!std.mem.eql(u8, c, "-")) try decodeHex(allocator, c) else null;
+        defer if (tail) |value| allocator.free(value);
+        return width.padStr(allocator, text, target, alignmentOf(b), tail);
     }
     if (std.mem.eql(u8, op, "style")) {
         const spec = try decodeHex(allocator, a);
         defer allocator.free(spec);
-        return color.Style.init(spec).render(allocator, text, parseMode(b));
+        return style.Style.fromDottedStr(spec).forceStyling(true).render(allocator, text);
     }
     return error.UnknownOp;
 }
 
-test "parity cases match python spec" {
+test "parity cases match console-rs" {
     const allocator = std.testing.allocator;
     const cases = try std.Io.Dir.cwd().readFileAlloc(std.testing.io, parity_path, allocator, .limited(1 << 20));
     defer allocator.free(cases);

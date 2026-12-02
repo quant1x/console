@@ -6,5 +6,5 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$root"
 mkdir -p build/zig-cov
-zig test console/console.zig -femit-bin=build/zig-cov/tests --test-no-exec
+zig test console/console.zig -lc -femit-bin=build/zig-cov/tests --test-no-exec
 gdb -batch -x scripts/zig_coverage.py build/zig-cov/tests
