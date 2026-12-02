@@ -12,6 +12,30 @@
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 
+from .width import (
+    DEFAULT_WIDTH,
+    Width,
+    ansi_segments,
+    ansi_slice,
+    char_width,
+    measure_text_width,
+    pad_and_truncate,
+    str_width,
+    truncate,
+)
+
+__all__ = [
+    "DEFAULT_WIDTH",
+    "Width",
+    "ansi_segments",
+    "ansi_slice",
+    "char_width",
+    "measure_text_width",
+    "pad_and_truncate",
+    "str_width",
+    "truncate",
+]
+
 
 def _get_version() -> str:
     """取包版本。
