@@ -4,12 +4,16 @@
 //! 工具层边角用例（不计入覆盖率分母）。
 
 const std = @import("std");
+const builtin = @import("builtin");
 const ansi = @import("ansi.zig");
 const console_style = @import("style.zig");
 const emoji = @import("emoji.zig");
 const width = @import("width.zig");
 const termmod = @import("term.zig");
 const keymod = @import("key.zig");
+
+extern "c" fn setenv(name: [*:0]const u8, value: [*:0]const u8, overwrite: c_int) c_int;
+extern "c" fn unsetenv(name: [*:0]const u8) c_int;
 
 const E: u8 = 0x1b;
 
@@ -666,4 +670,20 @@ test "styled object builders" {
     const rendered = try proxy.render(allocator);
     defer allocator.free(rendered);
     try std.testing.expect(rendered.len > 0);
+}
+
+test "env driven color and dumb" {
+    switch (builtin.os.tag) {
+        .windows => {},
+        else => {
+            _ = setenv("TERM", "xterm", 1);
+            _ = termmod.isDumb();
+            console_style.resetColorCache();
+            _ = console_style.colorsEnabled();
+            _ = unsetenv("TERM");
+            console_style.resetColorCache();
+            _ = console_style.colorsEnabled();
+            _ = termmod.isDumb();
+        },
+    }
 }

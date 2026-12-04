@@ -287,15 +287,24 @@ namespace {
 
     void test_emoji() {
         using namespace console;
+#if defined(_WIN32)
         set_env("WT_SESSION", "1");
-        const auto with_terminal = Emoji("🚀", "->").str();
-        CHECK(with_terminal == "🚀" || with_terminal == "->");
+        CHECK(Emoji("🚀", "->").str() == "🚀");
         unset_env("WT_SESSION");
-        const auto without_terminal = Emoji("🚀", "->").str();
-        CHECK(without_terminal == "🚀" || without_terminal == "->");
+        CHECK(Emoji("🚀", "->").str() == "->");
+#else
+        set_env("LANG", "zh_CN.UTF-8");
+        CHECK(Emoji("🚀", "->").str() == "🚀");
+        set_env("LANG", "C");
+        CHECK(Emoji("🚀", "->").str() == "->");
+        set_env("LANG", "zh_CN.GBK");
+        CHECK(Emoji("🚀", "->").str() == "->");
+        unset_env("LANG");
+        CHECK(Emoji("🚀", "->").str() == "->");
+#endif
         std::ostringstream os;
         os << Emoji("🚀", "->");
-        CHECK(os.str() == without_terminal);
+        CHECK(os.str() == Emoji("🚀", "->").str());
     }
 
     void test_stream() {
@@ -626,11 +635,19 @@ namespace {
         CHECK(tty.features().is_attended());
         CHECK(tty.features().family() == TermFamily::WindowsConsole || tty.features().family() == TermFamily::UnixTerm);
         CHECK(!tty.features().is_msys_tty());
+#if defined(_WIN32)
         unset_env("WT_SESSION");
         (void)tty.features().wants_emoji();
         set_env("WT_SESSION", "1");
         (void)tty.features().wants_emoji();
         unset_env("WT_SESSION");
+#else
+        set_env("LANG", "zh_CN.UTF-8");
+        (void)tty.features().wants_emoji();
+        set_env("LANG", "C");
+        (void)tty.features().wants_emoji();
+        unset_env("LANG");
+#endif
         (void)no_fd.features().wants_emoji();
 
         unset_env("NO_COLOR");

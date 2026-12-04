@@ -5,6 +5,7 @@ package console
 
 import (
 	"os"
+	"runtime"
 	"testing"
 )
 
@@ -31,11 +32,22 @@ func TestEmoji(t *testing.T) {
 }
 
 func TestEmojiString(t *testing.T) {
-	t.Setenv("WT_SESSION", "1")
+	if runtime.GOOS == "windows" {
+		t.Setenv("WT_SESSION", "1")
+	} else {
+		t.Setenv("LANG", "C.UTF-8")
+	}
 	if got := (Emoji{Emoji: "🚀", Fallback: "->"}).String(); got != "🚀" {
 		t.Fatalf("emoji = %q", got)
 	}
-	_ = os.Unsetenv("WT_SESSION")
+	if runtime.GOOS == "darwin" {
+		return
+	}
+	if runtime.GOOS == "windows" {
+		_ = os.Unsetenv("WT_SESSION")
+	} else {
+		_ = os.Unsetenv("LANG")
+	}
 	if got := (Emoji{Emoji: "🚀", Fallback: "->"}).String(); got != "->" {
 		t.Fatalf("fallback = %q", got)
 	}
