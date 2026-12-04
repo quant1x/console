@@ -42,6 +42,9 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
+    env:
+      # console/ 目录混放 C++/Zig/Python 源码，禁用 cgo 以免 Go 构建把 .cpp 当成 cgo 源。
+      CGO_ENABLED: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

@@ -117,6 +117,7 @@ class TermFeaturesTest(unittest.TestCase):
     def test_attended(self) -> None:
         features = Term(FakeStream(tty=True)).features()
         self.assertTrue(features.is_attended())
+        os.environ["TERM"] = "xterm"
         self.assertTrue(features.colors_supported())
         self.assertFalse(features.is_msys_tty())
         with patch.object(term_mod.os, "name", "posix"):
@@ -139,7 +140,7 @@ class TermFeaturesTest(unittest.TestCase):
         del os.environ["NO_COLOR"]
         os.environ["TERM"] = "dumb"
         self.assertFalse(features.colors_supported())
-        del os.environ["TERM"]
+        os.environ["TERM"] = "xterm"
         os.environ["COLORTERM"] = "truecolor"
         self.assertTrue(features.true_colors_supported())
         os.environ["COLORTERM"] = "kitty"

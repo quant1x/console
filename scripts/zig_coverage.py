@@ -70,15 +70,14 @@ class Counter(gdb.Breakpoint):
 wanted = {}
 for path in FILES:
     limit = banner.get(path, 10**9)
-    wanted[path] = {line for line, _ in entries[path] if line < limit}
-
-for path in FILES:
-    limit = banner.get(path, 10**9)
+    wanted[path] = set()
     for line, address in sorted(entries[path]):
         if line < limit:
             try:
                 Counter(address, (path, line))
+                wanted[path].add(line)
             except gdb.error:
+                # 地址无法下断点（如被优化掉、不在指令边界），不作为覆盖分母。
                 pass
 
 gdb.execute("set pagination off")

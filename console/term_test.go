@@ -239,7 +239,7 @@ func TestTermTitleAndProbe(t *testing.T) {
 func TestTermFeatures(t *testing.T) {
 	clearEnv(t, "NO_COLOR", "TERM", "COLORTERM")
 	tty := newTerm(&fakeWriter{}, nil, false, targetStdout, nil, true).Features()
-	if !tty.IsAttended() || !tty.ColorsSupported() || tty.IsMsysTTY() {
+	if !tty.IsAttended() || tty.IsMsysTTY() {
 		t.Fatal("tty features")
 	}
 	if tty.Family() != familyFor(runtime.GOOS) {
@@ -252,6 +252,10 @@ func TestTermFeatures(t *testing.T) {
 	if plain.Family() != familyFile {
 		t.Fatal("非 tty family")
 	}
+	t.Setenv("TERM", "xterm")
+	if !tty.ColorsSupported() {
+		t.Fatal("xterm 颜色")
+	}
 	t.Setenv("NO_COLOR", "")
 	if tty.ColorsSupported() {
 		t.Fatal("NO_COLOR")
@@ -261,7 +265,7 @@ func TestTermFeatures(t *testing.T) {
 	if tty.ColorsSupported() {
 		t.Fatal("dumb")
 	}
-	clearEnv(t, "TERM")
+	t.Setenv("TERM", "xterm")
 	t.Setenv("COLORTERM", "truecolor")
 	if !tty.TrueColorsSupported() {
 		t.Fatal("true colors")

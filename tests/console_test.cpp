@@ -636,13 +636,18 @@ namespace {
         unset_env("NO_COLOR");
         unset_env("TERM");
         unset_env("COLORTERM");
+        // 非 Windows 上 TERM 缺失按 dumb 处理（is_dumb 平台默认值）。
+#if defined(_WIN32)
         CHECK(tty.features().colors_supported());
+#else
+        CHECK(!tty.features().colors_supported());
+#endif
         set_env("NO_COLOR", "1");
         CHECK(!tty.features().colors_supported());
         unset_env("NO_COLOR");
         set_env("TERM", "dumb");
         CHECK(!tty.features().colors_supported());
-        unset_env("TERM");
+        set_env("TERM", "xterm");
         set_env("COLORTERM", "truecolor");
         CHECK(tty.features().true_colors_supported());
         set_env("COLORTERM", "24bit");
