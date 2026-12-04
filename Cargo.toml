@@ -1,6 +1,6 @@
 [package]
 name = "quant1x-console"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.100"
 description = "Quant1X 终端基础能力：颜色、宽度与终端抽象"

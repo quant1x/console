@@ -3,6 +3,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+### Changed
+- fix[multi]：修复 Linux CI 平台相关失败
+  - 颜色能力测试在非 Windows 上显式设 TERM=xterm，避免 is_dumb 平台默认值导致断言失败（python/c++/go）
+  - go 作业禁用 cgo（CGO_ENABLED=0），避免 console/ 混放的 .cpp 被误当 cgo 源
+  - go.mod 升级到 1.27.4，golang.org/x/term 移为直接依赖
+  - zig 行覆盖脚本对无法下断点的行不再计入覆盖分母，规避 gdb 版本差异的假未覆盖
+- release version 0.1.1
+
 ## [0.1.0] - 2026-12-03
 ### Changed
 - chore[repo]：统一编码、行尾与忽略约定
@@ -214,6 +223,7 @@ All notable changes to this project will be documented in this file.
 - release version 0.1.0
 
 
-[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.0...HEAD
-[0.1.0]: https://codeberg.org/quant1x/console/compare/v0.0.0...v0.1.0
-[0.0.0]: https://codeberg.org/quant1x/console/releases/tag/v0.0.0
+[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.1...HEAD
+[0.1.1]: https://codeberg.org/quant1x/console/compare/v0.1.0...v0.1.1
+
+[0.1.0]: https://codeberg.org/quant1x/console/releases/tag/v0.1.0
