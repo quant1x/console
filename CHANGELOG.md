@@ -3,6 +3,26 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-05
+### Changed
+- docs[multi]:补齐 AGENTS.md 与 CONTRIBUTING.md
+  - 工单：1
+  - 新增 CONTRIBUTING.md：语言角色（Python 为 spec，Rust 薄封装，Go / C++ / Zig 移植）、版本基线、console/ 目录同基名布局、测试与覆盖率门槛、代码规范 5.1～5.8（§5.8 为文件编码与行尾约定，.githooks 引用的就是它）、文档规范、工单与台账五步、编码与提交、版本与发布
+  - 新增 AGENTS.md：开工前必读顺序、硬约束表、各语言测试命令、交付前自检
+  - 工单一节按本地台账口径写：docs/issues/<工单号>-<标题>.md 为源、编号由建单返回、起草用 draft-<slug>.md、不从平台导入
+- fix[python]：FakeStream 继承 io.StringIO 消除类型告警
+  - FakeStream 改为继承 io.StringIO，满足 Term.__init__ 与 read_write_pair 对 IO[str] 的入参要求
+  - write 返回 len(text) 对齐 IO[str].write 契约，isatty 的实例替换行为保持不变
+- fix[multi]：修复 Linux CI 平台相关失败
+  - go：TestEmojiString 按平台设置 LANG / WT_SESSION，darwin 恒真只测 emoji 分支，避免依赖 Windows 专属 WT_SESSION
+  - cpp：test_emoji 与 test_term 补齐 Linux 的 LANG 分支（emoji.cpp 未覆盖的 4 分支、term.cpp 的 1 分支），断言收紧为精确值
+  - zig：新增 env 驱动用例，设置 TERM 后驱动 isDumb 与 colorsEnabled，覆盖 style.zig 与 term.zig 的 getEnv 成功分支
+- docs[multi]：建工单 #2 台账与索引
+  - 工单：2
+  - 新增 docs/issues/2-缺陷[ci]-修复 Linux CI 平台相关失败.md（本地台账：正文四段 + 属性表 + 评论）
+  - 新增 docs/issues/README.md（工单索引）
+- release version 0.1.2
+
 ## [0.1.1] - 2026-12-04
 ### Changed
 - fix[multi]：修复 Linux CI 平台相关失败
@@ -223,7 +243,8 @@ All notable changes to this project will be documented in this file.
 - release version 0.1.0
 
 
-[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.1...HEAD
+[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.2...HEAD
+[0.1.2]: https://codeberg.org/quant1x/console/compare/v0.1.1...v0.1.2
 [0.1.1]: https://codeberg.org/quant1x/console/compare/v0.1.0...v0.1.1
 
 [0.1.0]: https://codeberg.org/quant1x/console/releases/tag/v0.1.0
