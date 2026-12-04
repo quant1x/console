@@ -3,6 +3,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-05
+### Changed
+- fix[rust]：crate 发布包纳入对拍工具
+  - Cargo.toml 的 include 白名单补入 examples/gen_parity.rs、tests/parity.rs 与 tests/parity_cases_console_rs.tsv
+  - 消除 cargo package 的 ignoring example / ignoring test 告警；打包产物仅薄封装与对拍工具，不含其它语言源码
+- release version 0.1.3
+
 ## [0.1.2] - 2026-12-05
 ### Changed
 - docs[multi]:补齐 AGENTS.md 与 CONTRIBUTING.md
@@ -243,7 +250,8 @@ All notable changes to this project will be documented in this file.
 - release version 0.1.0
 
 
-[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.2...HEAD
+[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.3...HEAD
+[0.1.3]: https://codeberg.org/quant1x/console/compare/v0.1.2...v0.1.3
 [0.1.2]: https://codeberg.org/quant1x/console/compare/v0.1.1...v0.1.2
 [0.1.1]: https://codeberg.org/quant1x/console/compare/v0.1.0...v0.1.1
 
