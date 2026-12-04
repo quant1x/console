@@ -13,8 +13,9 @@ import console.term as term_mod
 from console import Style, Term, TermFamily, TermTarget, is_dumb, user_attended, user_attended_stderr
 
 
-class FakeStream:
+class FakeStream(io.StringIO):
     def __init__(self, tty: bool = False, fd: int | None = 1) -> None:
+        super().__init__()
         self._tty = tty
         self._fd = fd
         self.data = ""
@@ -28,8 +29,9 @@ class FakeStream:
             raise OSError("no fd")
         return self._fd
 
-    def write(self, text: str) -> None:
+    def write(self, text: str) -> int:
         self.data += text
+        return len(text)
 
     def flush(self) -> None:
         self.flushed += 1
