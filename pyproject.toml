@@ -15,6 +15,7 @@ authors = [
 ]
 keywords = ["terminal", "ansi", "color", "unicode-width", "cjk"]
 classifiers = [
+    "Private :: Do Not Upload",
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Developers",
     "Programming Language :: Python :: 3",
