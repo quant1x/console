@@ -1,6 +1,6 @@
 .{
     .name = .console,
-    .version = "0.1.3",
+    .version = "0.1.4",
     .fingerprint = 0x3603cfb6f55a9557,
     .minimum_zig_version = "0.17.0",
     .paths = .{
