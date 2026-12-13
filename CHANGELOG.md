@@ -3,6 +3,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-13
+### Changed
+- docs[multi]:台账与代码必须同批提交
+  - 工单：无（规范文本澄清，未建单）
+  - §7 五步表第 4 步：补台账改为与代码同一个提交，落点扩为「台账 + 代码」
+  - 新增约束条：评论、状态行与落地记录只能作为对应代码提交的一部分，先写台账再提交代码；禁止代码提交后再单独补台账 / 评论；平台侧 comment / edit / 关单不产生提交，不受此限
+- release version 0.1.5
+
 ## [0.1.4] - 2026-12-05
 ### Changed
 - chore[python]：元数据标记 Python 包不发布
@@ -256,7 +264,8 @@ All notable changes to this project will be documented in this file.
 - release version 0.1.0
 
 
-[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.4...HEAD
+[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.5...HEAD
+[0.1.5]: https://codeberg.org/quant1x/console/compare/v0.1.4...v0.1.5
 [0.1.4]: https://codeberg.org/quant1x/console/compare/v0.1.3...v0.1.4
 [0.1.3]: https://codeberg.org/quant1x/console/compare/v0.1.2...v0.1.3
 [0.1.2]: https://codeberg.org/quant1x/console/compare/v0.1.1...v0.1.2
