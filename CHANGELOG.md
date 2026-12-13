@@ -3,6 +3,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-13
+### Changed
+- chore[go]: 更新go版本到1.27.5，更新依赖库版本
+- release version 0.1.6
+
 ## [0.1.5] - 2026-12-13
 ### Changed
 - docs[multi]:台账与代码必须同批提交
@@ -264,7 +269,8 @@ All notable changes to this project will be documented in this file.
 - release version 0.1.0
 
 
-[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.5...HEAD
+[Unreleased]: https://codeberg.org/quant1x/console/compare/v0.1.6...HEAD
+[0.1.6]: https://codeberg.org/quant1x/console/compare/v0.1.5...v0.1.6
 [0.1.5]: https://codeberg.org/quant1x/console/compare/v0.1.4...v0.1.5
 [0.1.4]: https://codeberg.org/quant1x/console/compare/v0.1.3...v0.1.4
 [0.1.3]: https://codeberg.org/quant1x/console/compare/v0.1.2...v0.1.3
